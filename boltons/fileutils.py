@@ -59,13 +59,7 @@ def mkdir_p(path):
     command available in Linux/BSD environments, but also works on
     Windows.
     """
-    try:
-        os.makedirs(path)
-    except OSError as exc:
-        if exc.errno == errno.EEXIST and os.path.isdir(path):
-            return
-        raise
-    return
+    pass
 
 
 class FilePerms:
@@ -138,19 +132,11 @@ class FilePerms:
                                  ' or one or more of %r'
                                  % (invalid_chars, value, self._perm_chars))
 
-            def sort_key(c): return self._perm_val[c]
             new_value = ''.join(sorted(set(value),
                                        key=sort_key, reverse=True))
             setattr(fp_obj, self.attribute, new_value)
             self._update_integer(fp_obj, new_value)
 
-        def _update_integer(self, fp_obj, value):
-            mode = 0
-            key = 'xwr'
-            for symbol in value:
-                bit = 2 ** key.index(symbol)
-                mode |= (bit << (self.offset * 3))
-            fp_obj._integer |= mode
 
     def __init__(self, user='', group='', other=''):
         self._user, self._group, self._other = '', '', ''
@@ -166,14 +152,7 @@ class FilePerms:
         >>> FilePerms.from_int(0o644)  # note the leading zero-oh for octal
         FilePerms(user='rw', group='r', other='r')
         """
-        i &= FULL_PERMS
-        key = ('', 'x', 'w', 'xw', 'r', 'rx', 'rw', 'rwx')
-        parts = []
-        while i:
-            parts.append(key[i & _SINGLE_FULL_PERM])
-            i >>= 3
-        parts.reverse()
-        return cls(*parts)
+        pass
 
     @classmethod
     def from_path(cls, path):
@@ -189,8 +168,7 @@ class FilePerms:
         >>> 'r' in FilePerms.from_path(tempfile.gettempdir()).user
         True
         """
-        stat_res = os.stat(path)
-        return cls.from_int(stat.S_IMODE(stat_res.st_mode))
+        pass
 
     def __int__(self):
         return self._integer
@@ -234,15 +212,7 @@ else:
 
         Implementation from the :mod:`tempfile` module.
         """
-        try:
-            flags = fcntl.fcntl(fd, fcntl.F_GETFD, 0)
-        except OSError:
-            pass
-        else:
-            # flags read successfully, modify
-            flags |= fcntl.FD_CLOEXEC
-            fcntl.fcntl(fd, fcntl.F_SETFD, flags)
-        return
+        pass
 
 
 def atomic_save(dest_path, **kwargs):
@@ -258,7 +228,7 @@ def atomic_save(dest_path, **kwargs):
 
     See the :class:`AtomicSaver` documentation for details.
     """
-    return AtomicSaver(dest_path, **kwargs)
+    pass
 
 
 def path_to_unicode(path):
@@ -300,11 +270,7 @@ if os.name == 'nt':
 
     def atomic_rename(src, dst, overwrite=False):
         "Rename *src* to *dst*, replacing *dst* if *overwrite is True"
-        if overwrite:
-            replace(src, dst)
-        else:
-            os.rename(src, dst)
-        return
+        pass
 else:
     # wrapper func for cross compat + docs
     def replace(src, dst):
@@ -313,12 +279,7 @@ else:
 
     def atomic_rename(src, dst, overwrite=False):
         "Rename *src* to *dst*, replacing *dst* if *overwrite is True"
-        if overwrite:
-            os.rename(src, dst)
-        else:
-            os.link(src, dst)
-            os.unlink(src)
-        return
+        pass
 
 
 _atomic_rename = atomic_rename  # backwards compat
@@ -408,32 +369,6 @@ class AtomicSaver:
 
         self.part_file = None
 
-    def _open_part_file(self):
-        do_chmod = True
-        file_perms = self.file_perms
-        if file_perms is None:
-            try:
-                # try to copy from file being replaced
-                stat_res = os.stat(self.dest_path)
-                file_perms = stat.S_IMODE(stat_res.st_mode)
-            except OSError:
-                # default if no destination file exists
-                file_perms = self._default_file_perms
-                do_chmod = False  # respect the umask
-
-        fd = os.open(self.part_path, self.open_flags, file_perms)
-        set_cloexec(fd)
-        self.part_file = os.fdopen(fd, self.mode, self.buffering)
-
-        # if default perms are overridden by the user or previous dest_path
-        # chmod away the effects of the umask
-        if do_chmod:
-            try:
-                os.chmod(self.part_path, file_perms)
-            except OSError:
-                self.part_file.close()
-                raise
-        return
 
     def setup(self):
         """Called on context manager entry (the :keyword:`with` statement),
@@ -449,15 +384,7 @@ class AtomicSaver:
         context manager, this method should be called explicitly
         before writing.
         """
-        if os.path.lexists(self.dest_path):
-            if not self.overwrite:
-                raise OSError(errno.EEXIST,
-                              'Overwrite disabled and file already exists',
-                              self.dest_path)
-        if self.overwrite_part and os.path.lexists(self.part_path):
-            os.unlink(self.part_path)
-        self._open_part_file()
-        return
+        pass
 
     def __enter__(self):
         self.setup()
@@ -572,40 +499,7 @@ def copy_tree(src, dst, symlinks=False, ignore=None):
     :func:`shutil.copy2`.
 
     """
-    names = os.listdir(src)
-    if ignore is not None:
-        ignored_names = ignore(src, names)
-    else:
-        ignored_names = set()
-
-    mkdir_p(dst)
-    errors = []
-    for name in names:
-        if name in ignored_names:
-            continue
-        srcname = os.path.join(src, name)
-        dstname = os.path.join(dst, name)
-        try:
-            if symlinks and os.path.islink(srcname):
-                linkto = os.readlink(srcname)
-                os.symlink(linkto, dstname)
-            elif os.path.isdir(srcname):
-                copytree(srcname, dstname, symlinks, ignore)
-            else:
-                # Will raise a SpecialFileError for unsupported file types
-                copy2(srcname, dstname)
-        # catch the Error from the recursive copytree so that we can
-        # continue with other files
-        except Error as e:
-            errors.extend(e.args[0])
-        except OSError as why:
-            errors.append((srcname, dstname, str(why)))
-    try:
-        copystat(src, dst)
-    except OSError as why:
-        errors.append((src, dst, str(why)))
-    if errors:
-        raise Error(errors)
+    pass
 
 
 copytree = copy_tree  # alias for drop-in replacement of shutil
@@ -628,13 +522,7 @@ class DummyFile:
     def close(self):
         self.closed = True
 
-    def fileno(self):
-        return -1
 
-    def flush(self):
-        if self.closed:
-            raise ValueError('I/O operation on a closed file')
-        return
 
     def next(self):
         raise StopIteration()
@@ -644,15 +532,7 @@ class DummyFile:
             raise ValueError('I/O operation on a closed file')
         return ''
 
-    def readline(self, size=0):
-        if self.closed:
-            raise ValueError('I/O operation on a closed file')
-        return ''
 
-    def readlines(self, size=0):
-        if self.closed:
-            raise ValueError('I/O operation on a closed file')
-        return []
 
     def seek(self):
         if self.closed:
@@ -664,20 +544,12 @@ class DummyFile:
             raise ValueError('I/O operation on a closed file')
         return 0
 
-    def truncate(self):
-        if self.closed:
-            raise ValueError('I/O operation on a closed file')
-        return
 
     def write(self, string):
         if self.closed:
             raise ValueError('I/O operation on a closed file')
         return
 
-    def writelines(self, list_of_strings):
-        if self.closed:
-            raise ValueError('I/O operation on a closed file')
-        return
 
     def __next__(self):
         raise StopIteration()
@@ -700,28 +572,4 @@ def rotate_file(filename, *, keep: int = 5):
 
     Fails if *filename* is not a file or if *keep* is not > 0.
     """
-    if keep < 1:
-        raise ValueError(f'expected "keep" to be >=1, not {keep}')
-    if not os.path.exists(filename):
-        return
-    if not os.path.isfile(filename):
-        raise ValueError(f'expected {filename} to be a file')
-
-    fn_root, fn_ext = os.path.splitext(filename)
-    kept_names = []
-    for i in range(1, keep + 1):
-        if fn_ext:
-            kept_names.append(f'{fn_root}.{i}{fn_ext}')
-        else:
-            kept_names.append(f'{fn_root}.{i}')
-
-    fns = [filename] + kept_names
-    for orig_name, kept_name in reversed(list(zip(fns, fns[1:]))):
-        if not os.path.exists(orig_name):
-            continue
-        os.rename(orig_name, kept_name)
-
-    if os.path.exists(kept_names[-1]):
-        os.remove(kept_names[-1])
-
-    return
+    pass

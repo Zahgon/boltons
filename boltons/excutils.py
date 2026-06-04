@@ -106,39 +106,10 @@ class ExceptionCauseMixin(Exception):
         because __str__() is somewhat specialized for the built-in
         traceback module's particular usage.
         """
-        ret = []
-        trace_str = self._get_trace_str()
-        if trace_str:
-            ret.extend(['Traceback (most recent call last):\n', trace_str])
-        ret.append(self._get_exc_str())
-        return ''.join(ret)
+        pass
 
-    def _get_message(self):
-        args = getattr(self, 'args', [])
-        if self.cause:
-            args = args[1:]
-        if args and args[0]:
-            return args[0]
-        return ''
 
-    def _get_trace_str(self):
-        if not self.cause:
-            return super().__repr__()
-        if self.full_trace:
-            return ''.join(traceback.format_list(self.full_trace))
-        return ''
 
-    def _get_exc_str(self, incl_name=True):
-        cause_str = _format_exc(self.root_cause)
-        message = self._get_message()
-        ret = []
-        if incl_name:
-            ret = [self.__class__.__name__, ': ']
-        if message:
-            ret.extend([message, ' (caused by ', cause_str, ')'])
-        else:
-            ret.extend([' caused by ', cause_str])
-        return ''.join(ret)
 
     def __str__(self):
         if not self.cause:
@@ -157,11 +128,6 @@ class ExceptionCauseMixin(Exception):
             return self._get_exc_str(incl_name=False)
 
 
-def _format_exc(exc, message=None):
-    if message is None:
-        message = exc
-    exc_str = traceback._format_final_exc_line(exc.__class__.__name__, message)
-    return exc_str.rstrip()
 
 
 _BaseTBItem = namedtuple('_BaseTBItem', 'filename, lineno, name, line')

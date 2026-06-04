@@ -81,23 +81,8 @@ TODO: make iterable on rows?
 __all__ = ['Table']
 
 
-def to_text(obj, maxlen=None):
-    try:
-        text = str(obj)
-    except Exception:
-        try:
-            text = str(repr(obj))
-        except Exception:
-            text = str(object.__repr__(obj))
-    if maxlen and len(text) > maxlen:
-        text = text[:maxlen - 3] + '...'
-        # TODO: inverse of ljust/rjust/center
-    return text
 
 
-def escape_html(obj, maxlen=None):
-    text = to_text(obj, maxlen=maxlen)
-    return html_escape(text, quote=True)
 
 
 _DNR = {type(None), bool, complex, float, type(NotImplemented), slice,
@@ -114,96 +99,38 @@ class InputType:
     def __init__(self, *a, **kw):
         pass
 
-    def get_entry_seq(self, data_seq, headers):
-        return [self.get_entry(entry, headers) for entry in data_seq]
 
 
 class DictInputType(InputType):
-    def check_type(self, obj):
-        return isinstance(obj, Mapping)
 
-    def guess_headers(self, obj):
-        return sorted(obj.keys())
 
-    def get_entry(self, obj, headers):
-        return [obj.get(h) for h in headers]
 
-    def get_entry_seq(self, obj, headers):
-        return [[ci.get(h) for h in headers] for ci in obj]
 
 
 class ObjectInputType(InputType):
-    def check_type(self, obj):
-        return type(obj) not in _DNR and hasattr(obj, '__class__')
 
-    def guess_headers(self, obj):
-        headers = []
-        for attr in dir(obj):
-            # an object's __dict__ could technically have non-string keys
-            try:
-                val = getattr(obj, attr)
-            except Exception:
-                # seen on greenlet: `run` shows in dir() but raises
-                # AttributeError. Also properties misbehave.
-                continue
-            if callable(val):
-                continue
-            headers.append(attr)
-        return headers
 
-    def get_entry(self, obj, headers):
-        values = []
-        for h in headers:
-            try:
-                values.append(getattr(obj, h))
-            except Exception:
-                values.append(None)
-        return values
 
 
 # might be better to hardcode list support since it's so close to the
 # core or might be better to make this the copy-style from_* importer
 # and have the non-copy style be hardcoded in __init__
 class ListInputType(InputType):
-    def check_type(self, obj):
-        return isinstance(obj, MutableSequence)
 
-    def guess_headers(self, obj):
-        return None
 
-    def get_entry(self, obj, headers):
-        return obj
 
-    def get_entry_seq(self, obj_seq, headers):
-        return obj_seq
 
 
 class TupleInputType(InputType):
-    def check_type(self, obj):
-        return isinstance(obj, tuple)
 
-    def guess_headers(self, obj):
-        return None
 
-    def get_entry(self, obj, headers):
-        return list(obj)
 
-    def get_entry_seq(self, obj_seq, headers):
-        return [list(t) for t in obj_seq]
 
 
 class NamedTupleInputType(InputType):
-    def check_type(self, obj):
-        return hasattr(obj, '_fields') and isinstance(obj, tuple)
 
-    def guess_headers(self, obj):
-        return list(obj._fields)
 
-    def get_entry(self, obj, headers):
-        return [getattr(obj, h, None) for h in headers]
 
-    def get_entry_seq(self, obj_seq, headers):
-        return [[getattr(obj, h, None) for h in headers] for obj in obj_seq]
 
 
 class Table:
@@ -308,9 +235,7 @@ class Table:
         :meth:`from_data`, but forces interpretation of the data as a
         Mapping.
         """
-        return cls.from_data(data=data, headers=headers,
-                             max_depth=max_depth, _data_type=DictInputType(),
-                             metadata=metadata)
+        pass
 
     @classmethod
     def from_list(cls, data, headers=_MISSING, max_depth=1, metadata=None):
@@ -318,9 +243,7 @@ class Table:
         :meth:`from_data`, but forces the interpretation of the data
         as a Sequence.
         """
-        return cls.from_data(data=data, headers=headers,
-                             max_depth=max_depth, _data_type=ListInputType(),
-                             metadata=metadata)
+        pass
 
     @classmethod
     def from_object(cls, data, headers=_MISSING, max_depth=1, metadata=None):
@@ -329,9 +252,7 @@ class Table:
         as an object. May be useful for some :class:`dict` and
         :class:`list` subtypes.
         """
-        return cls.from_data(data=data, headers=headers,
-                             max_depth=max_depth, _data_type=ObjectInputType(),
-                             metadata=metadata)
+        pass
 
     @classmethod
     def from_data(cls, data, headers=_MISSING, max_depth=1, **kwargs):
@@ -354,62 +275,7 @@ class Table:
                 do not guess the type of the input data, use this data
                 type instead.
         """
-        # TODO: seen/cycle detection/reuse ?
-        # maxdepth follows the same behavior as find command
-        # i.e., it doesn't work if max_depth=0 is passed in
-        metadata = kwargs.pop('metadata', None)
-        _data_type = kwargs.pop('_data_type', None)
-
-        if max_depth < 1:
-            # return data instead?
-            return cls(headers=headers, metadata=metadata)
-        is_seq = isinstance(data, Sequence)
-        if is_seq:
-            if not data:
-                return cls(headers=headers, metadata=metadata)
-            to_check = data[0]
-            if not _data_type:
-                for it in cls._input_types:
-                    if it.check_type(to_check):
-                        _data_type = it
-                        break
-                else:
-                    # not particularly happy about this rewind-y approach
-                    is_seq = False
-                    to_check = data
-        else:
-            if type(data) in _DNR:
-                # hmm, got scalar data.
-                # raise an exception or make an exception, nahmsayn?
-                return cls([[data]], headers=headers, metadata=metadata)
-            to_check = data
-        if not _data_type:
-            for it in cls._input_types:
-                if it.check_type(to_check):
-                    _data_type = it
-                    break
-            else:
-                raise UnsupportedData('unsupported data type %r'
-                                      % type(data))
-        if headers is _MISSING:
-            headers = _data_type.guess_headers(to_check)
-        if is_seq:
-            entries = _data_type.get_entry_seq(data, headers)
-        else:
-            entries = [_data_type.get_entry(data, headers)]
-        if max_depth > 1:
-            new_max_depth = max_depth - 1
-            for i, entry in enumerate(entries):
-                for j, cell in enumerate(entry):
-                    if type(cell) in _DNR:
-                        # optimization to avoid function overhead
-                        continue
-                    try:
-                        entries[i][j] = cls.from_data(cell,
-                                                      max_depth=new_max_depth)
-                    except UnsupportedData:
-                        continue
-        return cls(entries, headers=headers, metadata=metadata)
+        pass
 
     def __len__(self):
         return len(self._data)
@@ -454,45 +320,7 @@ class Table:
             A text string of the HTML of the rendered table.
 
         """
-        lines = []
-        headers = []
-        if with_metadata and self.metadata:
-            metadata_table = Table.from_data(self.metadata,
-                                             max_depth=max_depth)
-            metadata_html = metadata_table.to_html(with_headers=True,
-                                                   with_newlines=with_newlines,
-                                                   with_metadata=False,
-                                                   max_depth=max_depth)
-            if with_metadata != 'bottom':
-                lines.append(metadata_html)
-                lines.append('<br />')
-
-        if with_headers and self.headers:
-            headers.extend(self.headers)
-            headers.extend([None] * (self._width - len(self.headers)))
-        if wrapped:
-            lines.append(self._html_table_tag)
-        orientation = orientation or 'auto'
-        ol = orientation[0].lower()
-        if ol == 'a':
-            ol = 'h' if len(self) > 1 else 'v'
-        if ol == 'h':
-            self._add_horizontal_html_lines(lines, headers=headers,
-                                            max_depth=max_depth)
-        elif ol == 'v':
-            self._add_vertical_html_lines(lines, headers=headers,
-                                          max_depth=max_depth)
-        else:
-            raise ValueError("expected one of 'auto', 'vertical', or"
-                             " 'horizontal', not %r" % orientation)
-        if with_metadata and self.metadata and with_metadata == 'bottom':
-            lines.append('<br />')
-            lines.append(metadata_html)
-
-        if wrapped:
-            lines.append(self._html_table_tag_close)
-        sep = '\n' if with_newlines else ''
-        return sep.join(lines)
+        pass
 
     def get_cell_html(self, value):
         """Called on each value in an HTML table. By default it simply escapes
@@ -500,60 +328,9 @@ class Table:
         and behaviors, but take care to ensure the final output is
         HTML escaped.
         """
-        return escape_html(value)
+        pass
 
-    def _add_horizontal_html_lines(self, lines, headers, max_depth):
-        esc = self.get_cell_html
-        new_depth = max_depth - 1 if max_depth > 1 else max_depth
-        if max_depth > 1:
-            new_depth = max_depth - 1
-        if headers:
-            _thth = self._html_th_close + self._html_th
-            lines.append(self._html_thead)
-            lines.append(self._html_tr + self._html_th +
-                         _thth.join([esc(h) for h in headers]) +
-                         self._html_th_close + self._html_tr_close)
-            lines.append(self._html_thead_close)
-        trtd, _tdtd, _td_tr = (self._html_tr + self._html_td,
-                               self._html_td_close + self._html_td,
-                               self._html_td_close + self._html_tr_close)
-        lines.append(self._html_tbody)
-        for row in self._data:
-            if max_depth > 1:
-                _fill_parts = []
-                for cell in row:
-                    if isinstance(cell, Table):
-                        _fill_parts.append(cell.to_html(max_depth=new_depth))
-                    else:
-                        _fill_parts.append(esc(cell))
-            else:
-                _fill_parts = [esc(c) for c in row]
-            lines.append(''.join([trtd, _tdtd.join(_fill_parts), _td_tr]))
-        lines.append(self._html_tbody_close)
 
-    def _add_vertical_html_lines(self, lines, headers, max_depth):
-        esc = self.get_cell_html
-        new_depth = max_depth - 1 if max_depth > 1 else max_depth
-        tr, th, _th = self._html_tr, self._html_th, self._html_th_close
-        td, _tdtd = self._html_td, self._html_td_close + self._html_td
-        _td_tr = self._html_td_close + self._html_tr_close
-        for i in range(self._width):
-            line_parts = [tr]
-            if headers:
-                line_parts.extend([th, esc(headers[i]), _th])
-            if max_depth > 1:
-                new_depth = max_depth - 1
-                _fill_parts = []
-                for row in self._data:
-                    cell = row[i]
-                    if isinstance(cell, Table):
-                        _fill_parts.append(cell.to_html(max_depth=new_depth))
-                    else:
-                        _fill_parts.append(esc(row[i]))
-            else:
-                _fill_parts = [esc(row[i]) for row in self._data]
-            line_parts.extend([td, _tdtd.join(_fill_parts), _td_tr])
-            lines.append(''.join(line_parts))
 
     def to_text(self, with_headers=True, maxlen=None):
         """Get the Table's textual representation. Only works well
@@ -563,21 +340,4 @@ class Table:
             with_headers (bool): Whether to include a header row at the top.
             maxlen (int): Max length of data in each cell.
         """
-        lines = []
-        widths = []
-        headers = list(self.headers)
-        text_data = [[to_text(cell, maxlen=maxlen) for cell in row]
-                     for row in self._data]
-        for idx in range(self._width):
-            cur_widths = [len(row[idx]) for row in text_data]
-            if with_headers:
-                cur_widths.append(len(to_text(headers[idx], maxlen=maxlen)))
-            widths.append(max(cur_widths))
-        if with_headers:
-            lines.append(' | '.join([h.center(widths[i])
-                                     for i, h in enumerate(headers)]))
-            lines.append('-|-'.join(['-' * w for w in widths]))
-        for row in text_data:
-            lines.append(' | '.join([cell.center(widths[j])
-                                     for j, cell in enumerate(row)]))
-        return '\n'.join(lines)
+        pass

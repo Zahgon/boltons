@@ -147,67 +147,10 @@ class LRI(dict):
         self._link_lookup = {}
         self._anchor = anchor
 
-    def _print_ll(self):
-        print('***')
-        for (key, val) in self._get_flattened_ll():
-            print(key, val)
-        print('***')
-        return
 
-    def _get_flattened_ll(self):
-        flattened_list = []
-        link = self._anchor
-        while True:
-            flattened_list.append((link[KEY], link[VALUE]))
-            link = link[NEXT]
-            if link is self._anchor:
-                break
-        return flattened_list
 
-    def _get_link_and_move_to_front_of_ll(self, key):
-        # find what will become the newest link. this may raise a
-        # KeyError, which is useful to __getitem__ and __setitem__
-        newest = self._link_lookup[key]
 
-        # splice out what will become the newest link.
-        newest[PREV][NEXT] = newest[NEXT]
-        newest[NEXT][PREV] = newest[PREV]
 
-        # move what will become the newest link immediately before
-        # anchor (invariant 2)
-        anchor = self._anchor
-        second_newest = anchor[PREV]
-        second_newest[NEXT] = anchor[PREV] = newest
-        newest[PREV] = second_newest
-        newest[NEXT] = anchor
-        return newest
-
-    def _set_key_and_add_to_front_of_ll(self, key, value):
-        # create a new link and place it immediately before anchor
-        # (invariant 2).
-        anchor = self._anchor
-        second_newest = anchor[PREV]
-        newest = [second_newest, anchor, key, value]
-        second_newest[NEXT] = anchor[PREV] = newest
-        self._link_lookup[key] = newest
-
-    def _set_key_and_evict_last_in_ll(self, key, value):
-        # the link after anchor is the oldest in the linked list
-        # (invariant 3).  the current anchor becomes a link that holds
-        # the newest key, and the oldest link becomes the new anchor
-        # (invariant 1).  now the newest link comes before anchor
-        # (invariant 2).  no links are moved; only their keys
-        # and values are changed.
-        oldanchor = self._anchor
-        oldanchor[KEY] = key
-        oldanchor[VALUE] = value
-
-        self._anchor = anchor = oldanchor[NEXT]
-        evicted = anchor[KEY]
-        anchor[KEY] = anchor[VALUE] = _MISSING
-        del self._link_lookup[evicted]
-        self._link_lookup[key] = oldanchor
-        return evicted
 
     def _remove_from_ll(self, key):
         # splice a link out of the list and drop it from our lookup
@@ -270,19 +213,12 @@ class LRI(dict):
                 self._remove_from_ll(key)
             return ret
 
-    def popitem(self):
-        with self._lock:
-            item = super().popitem()
-            self._remove_from_ll(item[0])
-            return item
 
     def clear(self):
         with self._lock:
             super().clear()
             self._init_ll()
 
-    def copy(self):
-        return self.__class__(max_size=self.max_size, values=self)
 
     def setdefault(self, key, default=None):
         with self._lock:
@@ -418,21 +354,7 @@ def make_cache_key(args, kwargs, typed=False,
 
     .. _hashable: https://docs.python.org/2/glossary.html#term-hashable
     """
-
-    # key = [func_name] if func_name else []
-    # key.extend(args)
-    key = list(args)
-    if kwargs:
-        sorted_items = sorted(kwargs.items())
-        key.append(kwarg_mark)
-        key.extend(sorted_items)
-    if typed:
-        key.extend([type(v) for v in args])
-        if kwargs:
-            key.extend([type(v) for k, v in sorted_items])
-    elif len(key) == 1 and type(key[0]) in fasttypes:
-        return key[0]
-    return _HashedKey(key)
+    pass
 
 # for backwards compatibility in case someone was importing it
 _make_cache_key = make_cache_key
@@ -452,8 +374,6 @@ class CachedFunction:
                             ' or callable returning a dict-like object, not %r'
                             % cache)
         else:
-            def _get_cache():
-                return cache
             self.get_cache = _get_cache
         self.scoped = scoped
         self.typed = typed
@@ -493,8 +413,6 @@ class CachedMethod:
                             ' dict-like object, or callable returning'
                             ' a dict-like object, not %r' % cache)
         else:
-            def _get_cache(obj):
-                return cache
             self.get_cache = _get_cache
         self.scoped = scoped
         self.typed = typed
@@ -565,8 +483,6 @@ def cached(cache, scoped=True, typed=False, key=None):
     .. _hashable: https://docs.python.org/2/glossary.html#term-hashable
 
     """
-    def cached_func_decorator(func):
-        return CachedFunction(func, cache, scoped=scoped, typed=typed, key=key)
     return cached_func_decorator
 
 
@@ -607,8 +523,6 @@ def cachedmethod(cache, scoped=True, typed=False, key=None):
     1
 
     """
-    def cached_method_decorator(func):
-        return CachedMethod(func, cache, scoped=scoped, typed=typed, key=key)
     return cached_method_decorator
 
 
@@ -693,9 +607,6 @@ class ThresholdCounter:
         self._thresh_count = int(1 / threshold)
         self._cur_bucket = 1
 
-    @property
-    def threshold(self):
-        return self._threshold
 
     def add(self, key):
         """Increment the count of *key* by 1, automatically adding it if it
@@ -719,32 +630,26 @@ class ThresholdCounter:
         """Return an iterator of all the common elements tracked by the
         counter. Yields each key as many times as it has been seen.
         """
-        repeaters = itertools.starmap(itertools.repeat, self.iteritems())
-        return itertools.chain.from_iterable(repeaters)
+        pass
 
     def most_common(self, n=None):
         """Get the top *n* keys and counts as tuples. If *n* is omitted,
         returns all the pairs.
         """
-        if not n or n <= 0:
-            return []
-        ret = sorted(self.iteritems(), key=lambda x: x[1], reverse=True)
-        if n is None or n >= len(ret):
-            return ret
-        return ret[:n]
+        pass
 
     def get_common_count(self):
         """Get the sum of counts for keys exceeding the configured data
         threshold.
         """
-        return sum([count for count, _ in self._count_map.values()])
+        pass
 
     def get_uncommon_count(self):
         """Get the sum of counts for keys that were culled because the
         associated counts represented less than the configured
         threshold. The long-tail counts.
         """
-        return self.total - self.get_common_count()
+        pass
 
     def get_commonality(self):
         """Get a float representation of the effective count accuracy. The
@@ -754,7 +659,7 @@ class ThresholdCounter:
         If a stronger measure of data cardinality is required,
         consider using hyperloglog.
         """
-        return float(self.get_common_count()) / self.total
+        pass
 
     def __getitem__(self, key):
         return self._count_map[key][0]
@@ -843,16 +748,7 @@ class MinIDMap:
         self.ref_map[ref] = nxt
         return nxt
 
-    def drop(self, a):
-        freed, ref = self.mapping[a]
-        del self.mapping[a]
-        del self.ref_map[ref]
-        heapq.heappush(self.free, freed)
 
-    def _clean(self, ref):
-        print(self.ref_map[ref])
-        heapq.heappush(self.free, self.ref_map[ref])
-        del self.ref_map[ref]
 
     def __contains__(self, a):
         return a in self.mapping

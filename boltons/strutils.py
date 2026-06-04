@@ -73,7 +73,7 @@ def camel2under(camel_string):
     >>> camel2under('BasicParseTest')
     'basic_parse_test'
     """
-    return _camel2under_re.sub(r'_\1', camel_string).lower()
+    pass
 
 
 def under2camel(under_string):
@@ -83,7 +83,7 @@ def under2camel(under_string):
     >>> under2camel('complex_tokenizer')
     'ComplexTokenizer'
     """
-    return ''.join(w.capitalize() or '_' for w in under_string.split('_'))
+    pass
 
 
 def slugify(text, delim='_', lower=True, ascii=False):
@@ -104,12 +104,7 @@ def slugify(text, delim='_', lower=True, ascii=False):
     True
 
     """
-    ret = delim.join(split_punct_ws(text)) or delim if text else ''
-    if ascii:
-        ret = asciify(ret)
-    if lower:
-        ret = ret.lower()
-    return ret
+    pass
 
 
 def split_punct_ws(text):
@@ -120,7 +115,7 @@ def split_punct_ws(text):
     >>> split_punct_ws('First post! Hi!!!!~1    ')
     ['First', 'post', 'Hi', '1']
     """
-    return [w for w in _punct_re.split(text) if w]
+    pass
 
 
 def unit_len(sized_iterable, unit_noun='item'):  # TODO: len_units()/unitize()?
@@ -135,11 +130,7 @@ def unit_len(sized_iterable, unit_noun='item'):  # TODO: len_units()/unitize()?
     >>> print(unit_len([], 'worry'))
     No worries
     """
-    count = len(sized_iterable)
-    units = cardinalize(unit_noun, count)
-    if count:
-        return f'{count} {units}'
-    return f'No {units}'
+    pass
 
 
 _ORDINAL_MAP = {'1': 'st',
@@ -165,22 +156,7 @@ def ordinalize(number, ext_only=False):
     >>> print(ordinalize(1515))
     1515th
     """
-    numstr, ext = str(number), ''
-    if numstr and numstr[-1] in string.digits:
-        try:
-            # first check for teens
-            if numstr[-2] == '1':
-                ext = 'th'
-            else:
-                # all other cases
-                ext = _ORDINAL_MAP.get(numstr[-1], 'th')
-        except IndexError:
-            # single digit numbers (will reach here based on [-2] above)
-            ext = _ORDINAL_MAP.get(numstr[-1], 'th')
-    if ext_only:
-        return ext
-    else:
-        return numstr + ext
+    pass
 
 
 def cardinalize(unit_noun, count):
@@ -193,9 +169,7 @@ def cardinalize(unit_noun, count):
     >>> print(3, cardinalize('Wish', 3))
     3 Wishes
     """
-    if count == 1:
-        return unit_noun
-    return pluralize(unit_noun)
+    pass
 
 
 def singularize(word):
@@ -212,24 +186,7 @@ def singularize(word):
     'FOOT'
 
     """
-    orig_word, word = word, word.strip().lower()
-    if not word or word in _IRR_S2P:
-        return orig_word
-
-    irr_singular = _IRR_P2S.get(word)
-    if irr_singular:
-        singular = irr_singular
-    elif not word.endswith('s'):
-        return orig_word
-    elif len(word) == 2:
-        singular = word[:-1]  # or just return word?
-    elif word.endswith('ies') and word[-4:-3] not in 'aeiou':
-        singular = word[:-3] + 'y'
-    elif word.endswith('es') and word[-3] == 's':
-        singular = word[:-2]
-    else:
-        singular = word[:-1]
-    return _match_case(orig_word, singular)
+    pass
 
 
 def pluralize(word):
@@ -243,31 +200,9 @@ def pluralize(word):
     >>> pluralize('Sheep')
     'Sheep'
     """
-    orig_word, word = word, word.strip().lower()
-    if not word or word in _IRR_P2S:
-        return orig_word
-    irr_plural = _IRR_S2P.get(word)
-    if irr_plural:
-        plural = irr_plural
-    elif word.endswith('y') and word[-2:-1] not in 'aeiou':
-        plural = word[:-1] + 'ies'
-    elif word[-1] == 's' or word.endswith('ch') or word.endswith('sh'):
-        plural = word if word.endswith('es') else word + 'es'
-    else:
-        plural = word + 's'
-    return _match_case(orig_word, plural)
+    pass
 
 
-def _match_case(master, disciple):
-    if not master.strip():
-        return disciple
-    if master.lower() == master:
-        return disciple.lower()
-    elif master.upper() == master:
-        return disciple.upper()
-    elif master.title() == master:
-        return disciple.title()
-    return disciple
 
 
 # Singular to plural map of irregular pluralizations
@@ -324,11 +259,7 @@ def find_hashtags(string):
 
     ``find_hashtags`` also works with unicode hashtags.
     """
-
-    # the following works, doctest just struggles with it
-    # >>> find_hashtags(u"can't get enough of that dignity chicken #肯德基 woo")
-    # [u'\u80af\u5fb7\u57fa']
-    return HASHTAG_RE.findall(string)
+    pass
 
 
 def a10n(string):
@@ -345,9 +276,7 @@ def a10n(string):
 
     .. _numeronym: http://en.wikipedia.org/wiki/Numeronym
     """
-    if len(string) < 3:
-        return string
-    return f'{string[0]}{len(string[1:-1])}{string[-1]}'
+    pass
 
 
 # Based on https://en.wikipedia.org/wiki/ANSI_escape_code#Escape_sequences
@@ -387,23 +316,7 @@ def strip_ansi(text):
     .. _ansi2img: http://www.bedroomlan.org/projects/ansi2img
     .. _escapes.js: https://github.com/atdt/escapes.js
     """
-    # TODO: move to cliutils.py
-
-    # Transform any ASCII-like content to unicode to allow regex to match, and
-    # save input type for later.
-    target_type = None
-    # Unicode type aliased to str is code-smell for Boltons in Python 3 env.
-    if isinstance(text, (bytes, bytearray)):
-        target_type = type(text)
-        text = text.decode('utf-8')
-
-    cleaned = ANSI_SEQUENCES.sub('', text)
-
-    # Transform back the result to the same bytearray type provided by the user.
-    if target_type and target_type != type(cleaned):
-        cleaned = target_type(cleaned, 'utf-8')
-
-    return cleaned
+    pass
 
 
 def asciify(text, ignore=False):
@@ -423,20 +336,7 @@ def asciify(text, ignore=False):
     >>> asciify('Beyoncé') == b'Beyonce'
     True
     """
-    try:
-        try:
-            return text.encode('ascii')
-        except UnicodeDecodeError:
-            # this usually means you passed in a non-unicode string
-            text = text.decode('utf-8')
-            return text.encode('ascii')
-    except UnicodeEncodeError:
-        mode = 'replace'
-        if ignore:
-            mode = 'ignore'
-        transd = unicodedata.normalize('NFKD', text.translate(DEACCENT_MAP))
-        ret = transd.encode('ascii', mode)
-        return ret
+    pass
 
 
 def is_ascii(text):
@@ -451,19 +351,7 @@ def is_ascii(text):
     >>> is_ascii('Beyonce')
     True
     """
-    if isinstance(text, str):
-        try:
-            text.encode('ascii')
-        except UnicodeEncodeError:
-            return False
-    elif isinstance(text, bytes):
-        try:
-            text.decode('ascii')
-        except UnicodeDecodeError:
-            return False
-    else:
-        raise ValueError('expected text or bytes, not %r' % type(text))
-    return True
+    pass
 
 
 class DeaccenterDict(dict):
@@ -560,14 +448,7 @@ def bytes2human(nbytes, ndigits=0):
     >>> bytes2human(0, 2)
     '0.00B'
     """
-    abs_bytes = abs(nbytes)
-    for (size, symbol), (next_size, next_symbol) in _SIZE_RANGES:
-        if abs_bytes <= next_size:
-            break
-    hnbytes = float(nbytes) / size
-    return '{hnbytes:.{ndigits}f}{symbol}'.format(hnbytes=hnbytes,
-                                                  ndigits=ndigits,
-                                                  symbol=symbol)
+    pass
 
 
 class HTMLTextExtractor(HTMLParser):
@@ -575,26 +456,9 @@ class HTMLTextExtractor(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.result: list[str] = []
 
-    def handle_data(self, d):
-        self.result.append(d)
 
-    def handle_charref(self, number):
-        if number[0] == 'x' or number[0] == 'X':
-            codepoint = int(number[1:], 16)
-        else:
-            codepoint = int(number)
-        self.result.append(chr(codepoint))
 
-    def handle_entityref(self, name):
-        try:
-            codepoint = htmlentitydefs.name2codepoint[name]
-        except KeyError:
-            self.result.append('&' + name + ';')
-        else:
-            self.result.append(chr(codepoint))
 
-    def get_text(self):
-        return ''.join(self.result)
 
 
 def html2text(html):
@@ -605,10 +469,7 @@ def html2text(html):
     >>> r == u'Test &(\u0394\u03b7\u03bc\u03ce)'
     True
     """
-    # based on answers to http://stackoverflow.com/questions/753052/
-    s = HTMLTextExtractor()
-    s.feed(html)
-    return s.get_text()
+    pass
 
 
 _EMPTY_GZIP_BYTES = b'\x1f\x8b\x08\x089\xf3\xb9U\x00\x03empty\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00'
@@ -627,7 +488,7 @@ def gunzip_bytes(bytestring):
     >>> gunzip_bytes(_NON_EMPTY_GZIP_BYTES).rstrip() == b'bytesahoy!'
     True
     """
-    return zlib.decompress(bytestring, 16 + zlib.MAX_WBITS)
+    pass
 
 
 def gzip_bytes(bytestring, level=6):
@@ -645,11 +506,7 @@ def gzip_bytes(bytestring, level=6):
     Note that all levels of gzip are pretty fast these days, though
     it's not really a competitor in compression, at any level.
     """
-    out = StringIO()
-    f = GzipFile(fileobj=out, mode='wb', compresslevel=level)
-    f.write(bytestring)
-    f.close()
-    return out.getvalue()
+    pass
 
 
 
@@ -672,21 +529,7 @@ def iter_splitlines(text):
     >>> list(iter_splitlines(''))
     []
     """
-    prev_end, len_text = 0, len(text)
-    # print('last: %r' % last_idx)
-    # start, end = None, None
-    for match in _line_ending_re.finditer(text):
-        start, end = match.start(1), match.end(1)
-        # print(start, end)
-        if prev_end <= start:
-            yield text[prev_end:start]
-        if end == len_text:
-            yield ''
-        prev_end = end
-    tail = text[prev_end:]
-    if tail:
-        yield tail
-    return
+    pass
 
 
 def indent(text, margin, newline='\n', key=bool):
@@ -700,9 +543,7 @@ def indent(text, margin, newline='\n', key=bool):
           indent it. Default: :class:`bool`, to ensure that empty lines do
           not get whitespace added.
     """
-    indented_lines = [(margin + line if key(line) else line)
-                      for line in iter_splitlines(text)]
-    return newline.join(indented_lines)
+    pass
 
 
 def is_uuid(obj, version=4):
@@ -719,14 +560,7 @@ def is_uuid(obj, version=4):
     >>> is_uuid('0221f0d9-d4b9-11e5-a478-10ddb1c2feb9', version=1)
     True
     """
-    if not isinstance(obj, uuid.UUID):
-        try:
-            obj = uuid.UUID(obj)
-        except (TypeError, ValueError, AttributeError):
-            return False
-    if version and obj.version != int(version):
-        return False
-    return True
+    pass
 
 
 def escape_shell_args(args, sep=' ', style=None):
@@ -744,15 +578,7 @@ def escape_shell_args(args, sep=' ', style=None):
     See :func:`args2cmd` and :func:`args2sh` for details and example
     output for each style.
     """
-    if not style:
-        style = 'cmd' if sys.platform == 'win32' else 'sh'
-
-    if style == 'sh':
-        return args2sh(args, sep=sep)
-    elif style == 'cmd':
-        return args2cmd(args, sep=sep)
-
-    raise ValueError("style expected one of 'cmd' or 'sh', not %r" % style)
+    pass
 
 
 _find_sh_unsafe = re.compile(r'[^a-zA-Z0-9_@%+=:,./-]').search
@@ -776,20 +602,7 @@ def args2sh(args, sep=' '):
     note that :mod:`shlex` and :mod:`argparse` have functions to split
     and parse strings escaped in this manner.
     """
-    ret_list = []
-
-    for arg in args:
-        if not arg:
-            ret_list.append("''")
-            continue
-        if _find_sh_unsafe(arg) is None:
-            ret_list.append(arg)
-            continue
-        # use single quotes, and put single quotes into double quotes
-        # the string $'b is then quoted as '$'"'"'b'
-        ret_list.append("'" + arg.replace("'", "'\"'\"'") + "'")
-
-    return ' '.join(ret_list)
+    pass
 
 
 def args2cmd(args, sep=' '):
@@ -805,70 +618,7 @@ def args2cmd(args, sep=' '):
     :mod:`subprocess` module.
 
     """
-    # technique description from subprocess below
-    """
-    1) Arguments are delimited by white space, which is either a
-       space or a tab.
-
-    2) A string surrounded by double quotation marks is
-       interpreted as a single argument, regardless of white space
-       contained within.  A quoted string can be embedded in an
-       argument.
-
-    3) A double quotation mark preceded by a backslash is
-       interpreted as a literal double quotation mark.
-
-    4) Backslashes are interpreted literally, unless they
-       immediately precede a double quotation mark.
-
-    5) If backslashes immediately precede a double quotation mark,
-       every pair of backslashes is interpreted as a literal
-       backslash.  If the number of backslashes is odd, the last
-       backslash escapes the next double quotation mark as
-       described in rule 3.
-
-    See http://msdn.microsoft.com/en-us/library/17w5ykft.aspx
-    or search http://msdn.microsoft.com for
-    "Parsing C++ Command-Line Arguments"
-    """
-    result = []
-    needquote = False
-    for arg in args:
-        bs_buf = []
-
-        # Add a space to separate this argument from the others
-        if result:
-            result.append(' ')
-
-        needquote = (" " in arg) or ("\t" in arg) or not arg
-        if needquote:
-            result.append('"')
-
-        for c in arg:
-            if c == '\\':
-                # Don't know if we need to double yet.
-                bs_buf.append(c)
-            elif c == '"':
-                # Double backslashes.
-                result.append('\\' * len(bs_buf)*2)
-                bs_buf = []
-                result.append('\\"')
-            else:
-                # Normal char
-                if bs_buf:
-                    result.extend(bs_buf)
-                    bs_buf = []
-                result.append(c)
-
-        # Add remaining backslashes, if any.
-        if bs_buf:
-            result.extend(bs_buf)
-
-        if needquote:
-            result.extend(bs_buf)
-            result.append('"')
-
-    return ''.join(result)
+    pass
 
 
 def parse_int_list(range_string, delim=',', range_delim='-'):
@@ -888,24 +638,7 @@ def parse_int_list(range_string, delim=',', range_delim='-'):
     [1, 3, 5, 6, 7, 8, 10, 11, 15]
 
     """
-    output = []
-
-    for x in range_string.strip().split(delim):
-
-        # Range
-        if range_delim in x:
-            range_limits = list(map(int, x.split(range_delim)))
-            output += list(range(min(range_limits), max(range_limits)+1))
-
-        # Empty String
-        elif not x:
-            continue
-
-        # Integer
-        else:
-            output.append(int(x))
-
-    return sorted(output)
+    pass
 
 
 def format_int_list(int_list, delim=',', range_delim='-', delim_space=False):
@@ -927,75 +660,7 @@ def format_int_list(int_list, delim=',', range_delim='-', delim_space=False):
     '1,3,5-8,10-11,15'
 
     """
-    output = []
-    contig_range = collections.deque()
-
-    for x in sorted(int_list):
-
-        # Handle current (and first) value.
-        if len(contig_range) < 1:
-            contig_range.append(x)
-
-        # Handle current value, given multiple previous values are contiguous.
-        elif len(contig_range) > 1:
-            delta = x - contig_range[-1]
-
-            # Current value is contiguous.
-            if delta == 1:
-                contig_range.append(x)
-
-            # Current value is non-contiguous.
-            elif delta > 1:
-                range_substr = '{:d}{}{:d}'.format(min(contig_range),
-                                                      range_delim,
-                                                      max(contig_range))
-                output.append(range_substr)
-                contig_range.clear()
-                contig_range.append(x)
-
-            # Current value repeated.
-            else:
-                continue
-
-        # Handle current value, given no previous contiguous integers
-        else:
-            delta = x - contig_range[0]
-
-            # Current value is contiguous.
-            if delta == 1:
-                contig_range.append(x)
-
-            # Current value is non-contiguous.
-            elif delta > 1:
-                output.append(f'{contig_range.popleft():d}')
-                contig_range.append(x)
-
-            # Current value repeated.
-            else:
-                continue
-
-    # Handle the last value.
-    else:
-
-        # Last value is non-contiguous.
-        if len(contig_range) == 1:
-            output.append(f'{contig_range.popleft():d}')
-            contig_range.clear()
-
-        # Last value is part of contiguous range.
-        elif len(contig_range) > 1:
-            range_substr = '{:d}{}{:d}'.format(min(contig_range),
-                                                  range_delim,
-                                                  max(contig_range))
-            output.append(range_substr)
-            contig_range.clear()
-
-    if delim_space:
-        output_str = (delim+' ').join(output)
-    else:
-        output_str = delim.join(output)
-
-    return output_str
+    pass
 
 
 def complement_int_list(
@@ -1075,15 +740,7 @@ def complement_int_list(
     >>> complement_int_list('')
     ''
     """
-    int_list = set(parse_int_list(range_string, delim, range_delim))
-    if range_end is None:
-        if int_list:
-            range_end = max(int_list) + 1
-        else:
-            range_end = range_start
-    complement_values = set(
-        range(range_end)) - int_list - set(range(range_start))
-    return format_int_list(complement_values, delim, range_delim)
+    pass
 
 
 def int_ranges_from_int_list(range_string, delim=',', range_delim='-'):
@@ -1107,18 +764,7 @@ def int_ranges_from_int_list(range_string, delim=',', range_delim='-'):
     >>> int_ranges_from_int_list('')
     ()
     """
-    int_tuples = []
-    # Normalize the range string to our internal format for processing.
-    range_string = format_int_list(
-        parse_int_list(range_string, delim, range_delim))
-    if range_string:
-        for bounds in range_string.split(','):
-            if '-' in bounds:
-                start, end = bounds.split('-')
-            else:
-                start, end = bounds, bounds
-            int_tuples.append((int(start), int(end)))
-    return tuple(int_tuples)
+    pass
 
 
 class MultiReplace:
@@ -1212,9 +858,7 @@ class MultiReplace:
 
     def _get_value(self, match):
         """Given a match object find replacement value."""
-        group_dict = match.groupdict()
-        key = [x for x in group_dict if group_dict[x]][0]
-        return self.group_map[key]
+        pass
 
     def sub(self, text):
         """
@@ -1239,8 +883,7 @@ def multi_replace(text, sub_map, **kwargs):
         )
         new == 'The zoo bar hat ate a kraken'
     """
-    m = MultiReplace(sub_map, **kwargs)
-    return m.sub(text)
+    pass
 
 
 def unwrap_text(text, ending='\n\n'):
@@ -1258,20 +901,7 @@ def unwrap_text(text, ending='\n\n'):
           compatibility with Markdown and RST.
 
     """
-    all_grafs = []
-    cur_graf = []
-    for line in text.splitlines():
-        line = line.strip()
-        if line:
-            cur_graf.append(line)
-        else:
-            all_grafs.append(' '.join(cur_graf))
-            cur_graf = []
-    if cur_graf:
-        all_grafs.append(' '.join(cur_graf))
-    if ending is None:
-        return all_grafs
-    return ending.join(all_grafs)
+    pass
 
 def removeprefix(text: str, prefix: str) -> str:
     r"""
@@ -1302,16 +932,4 @@ def human_readable_list(items: typing.Sequence[str], delimiter: str = ',', conju
     Returns:
         str: The human readable string.
     """
-    if not items:
-        return ''
-
-    delimiter = delimiter and delimiter.strip() + ' '
-    conjunction = conjunction.strip()
-
-    if len(items) == 1:
-        return items[0]
-
-    if len(items) == 2:
-        return f'{items[0]} {conjunction} {items[1]}'
-
-    return f'{delimiter.join(items[:-1])}{delimiter if oxford else " "}{conjunction} {items[-1]}'
+    pass

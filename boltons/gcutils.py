@@ -97,23 +97,7 @@ def get_all(type_obj, include_subtypes=True):
       instance, it is possible for an object to be in the middle of
       executing its ``__init__()`` and be only partially constructed.
     """
-    # TODO: old-style classes
-    if not isinstance(type_obj, type):
-        raise TypeError('expected a type, not %r' % type_obj)
-    try:
-        type_is_tracked = gc.is_tracked(type_obj)
-    except AttributeError:
-        type_is_tracked = False  # Python 2.6 and below don't get the speedup
-    if type_is_tracked:
-        to_check = gc.get_referrers(type_obj)
-    else:
-        to_check = gc.get_objects()
-
-    if include_subtypes:
-        ret = [x for x in to_check if isinstance(x, type_obj)]
-    else:
-        ret = [x for x in to_check if type(x) is type_obj]
-    return ret
+    pass
 
 
 _IS_PYPY = '__pypy__' in sys.builtin_module_names

@@ -232,33 +232,21 @@ def quote_path_part(text, full_quote=True):
     """
     Percent-encode a single segment of a URL path.
     """
-    if full_quote:
-        bytestr = normalize('NFC', to_unicode(text)).encode('utf8')
-        return ''.join([_PATH_PART_QUOTE_MAP[b] for b in bytestr])
-    return ''.join([_PATH_PART_QUOTE_MAP[t] if t in _PATH_DELIMS else t
-                     for t in text])
+    pass
 
 
 def quote_query_part(text, full_quote=True):
     """
     Percent-encode a single query string key or value.
     """
-    if full_quote:
-        bytestr = normalize('NFC', to_unicode(text)).encode('utf8')
-        return ''.join([_QUERY_PART_QUOTE_MAP[b] for b in bytestr])
-    return ''.join([_QUERY_PART_QUOTE_MAP[t] if t in _QUERY_DELIMS else t
-                     for t in text])
+    pass
 
 
 def quote_fragment_part(text, full_quote=True):
     """Quote the fragment part of the URL. Fragments don't have
     subdelimiters, so the whole URL fragment can be passed.
     """
-    if full_quote:
-        bytestr = normalize('NFC', to_unicode(text)).encode('utf8')
-        return ''.join([_FRAGMENT_QUOTE_MAP[b] for b in bytestr])
-    return ''.join([_FRAGMENT_QUOTE_MAP[t] if t in _FRAGMENT_DELIMS else t
-                     for t in text])
+    pass
 
 
 def quote_userinfo_part(text, full_quote=True):
@@ -267,11 +255,7 @@ def quote_userinfo_part(text, full_quote=True):
     deprecated in many circles (especially browsers), and support for
     percent-encoded userinfo can be spotty.
     """
-    if full_quote:
-        bytestr = normalize('NFC', to_unicode(text)).encode('utf8')
-        return ''.join([_USERINFO_PART_QUOTE_MAP[b] for b in bytestr])
-    return ''.join([_USERINFO_PART_QUOTE_MAP[t] if t in _USERINFO_DELIMS
-                     else t for t in text])
+    pass
 
 
 def unquote(string, encoding='utf-8', errors='replace'):
@@ -285,47 +269,12 @@ def unquote(string, encoding='utf-8', errors='replace'):
     >>> unquote(u'abc%20def')
     u'abc def'
     """
-    if '%' not in string:
-        string.split
-        return string
-    if encoding is None:
-        encoding = 'utf-8'
-    if errors is None:
-        errors = 'replace'
-    bits = _ASCII_RE.split(string)
-    res = [bits[0]]
-    append = res.append
-    for i in range(1, len(bits), 2):
-        append(unquote_to_bytes(bits[i]).decode(encoding, errors))
-        append(bits[i + 1])
-    return ''.join(res)
+    pass
 
 
 def unquote_to_bytes(string):
     """unquote_to_bytes('abc%20def') -> b'abc def'."""
-    # Note: strings are encoded as UTF-8. This is only an issue if it contains
-    # unescaped non-ASCII characters, which URIs should not.
-    if not string:
-        # Is it a string-like object?
-        string.split
-        return b''
-    if isinstance(string, str):
-        string = string.encode('utf-8')
-    bits = string.split(b'%')
-    if len(bits) == 1:
-        return string
-    # import pdb;pdb.set_trace()
-    res = [bits[0]]
-    append = res.append
-
-    for item in bits[1:]:
-        try:
-            append(_HEX_CHAR_MAP[item[:2]])
-            append(item[2:])
-        except KeyError:
-            append(b'%')
-            append(item)
-    return b''.join(res)
+    pass
 
 
 def register_scheme(text, uses_netloc=None, default_port=None):
@@ -346,25 +295,7 @@ def register_scheme(text, uses_netloc=None, default_port=None):
 
     .. _file an issue: https://github.com/mahmoud/boltons/issues
     """
-    text = text.lower()
-    if default_port is not None:
-        try:
-            default_port = int(default_port)
-        except ValueError:
-            raise ValueError('default_port expected integer or None, not %r'
-                             % (default_port,))
-
-    if uses_netloc is True:
-        SCHEME_PORT_MAP[text] = default_port
-    elif uses_netloc is False:
-        if default_port is not None:
-            raise ValueError('unexpected default port while specifying'
-                             ' non-netloc scheme: %r' % default_port)
-        NO_NETLOC_SCHEMES.add(text)
-    elif uses_netloc is not None:
-        raise ValueError('uses_netloc expected True, False, or None')
-
-    return
+    pass
 
 
 def resolve_path_parts(path_parts):
@@ -541,18 +472,7 @@ class URL:
         validation. :meth:`URL.to_text()` should be used to check if
         any errors are produced while composing the final textual URL.
         """
-        ret = cls()
-
-        ret.scheme = scheme
-        ret.host = host
-        ret.path_parts = tuple(path_parts) or ('',)
-        ret.query_params.update(query_params)
-        ret.fragment = fragment
-        ret.port = port
-        ret.username = username
-        ret.password = password
-
-        return ret
+        pass
 
     @cachedproperty
     def query_params(self):
@@ -564,21 +484,15 @@ class URL:
         >>> url.qp.keys()
         [u'utm_source', u'python']
         """
-        return QueryParamDict.from_text(self._query)
+        pass
 
     qp = query_params
 
     @property
     def path(self):
         "The URL's path, in text form."
-        return '/'.join([quote_path_part(p, full_quote=False)
-                          for p in self.path_parts])
+        pass
 
-    @path.setter
-    def path(self, path_text):
-        self.path_parts = tuple([unquote(p) if '%' in p else p
-                                 for p in to_unicode(path_text).split('/')])
-        return
 
     @property
     def uses_netloc(self):
@@ -606,14 +520,7 @@ class URL:
         mockscheme:hello:world
 
         """
-        default = self._netloc_sep
-        if self.scheme in SCHEME_PORT_MAP:
-            return True
-        if self.scheme in NO_NETLOC_SCHEMES:
-            return False
-        if self.scheme.split('+')[-1] in SCHEME_PORT_MAP:
-            return True
-        return default
+        pass
 
     @property
     def default_port(self):
@@ -625,10 +532,7 @@ class URL:
 
         Applies the same '+' heuristic detailed in :meth:`URL.uses_netloc`.
         """
-        try:
-            return SCHEME_PORT_MAP[self.scheme]
-        except KeyError:
-            return SCHEME_PORT_MAP.get(self.scheme.split('+')[-1])
+        pass
 
     def normalize(self, with_case=True):
         """Resolve any "." and ".." references in the path, as well as
@@ -664,36 +568,7 @@ class URL:
 
         .. _Section 5 of RFC 3986: https://tools.ietf.org/html/rfc3986#section-5
         """
-        orig_dest = None
-        if not isinstance(dest, URL):
-            dest, orig_dest = URL(dest), dest
-        if dest.scheme and dest.host:
-            # absolute URLs replace everything, but don't make an
-            # extra copy if we don't have to
-            return URL(dest) if orig_dest is None else dest
-        query_params = dest.query_params
-
-        if dest.path:
-            if dest.path.startswith('/'):   # absolute path
-                new_path_parts = list(dest.path_parts)
-            else:  # relative path
-                new_path_parts = list(self.path_parts[:-1]) \
-                               + list(dest.path_parts)
-        else:
-            new_path_parts = list(self.path_parts)
-            if not query_params:
-                query_params = self.query_params
-
-        ret = self.from_parts(scheme=dest.scheme or self.scheme,
-                              host=dest.host or self.host,
-                              port=dest.port or self.port,
-                              path_parts=new_path_parts,
-                              query_params=query_params,
-                              fragment=dest.fragment,
-                              username=dest.username or self.username,
-                              password=dest.password or self.password)
-        ret.normalize()
-        return ret
+        pass
 
     def get_authority(self, full_quote=False, with_userinfo=False):
         """Used by URL schemes that have a network location,
@@ -719,28 +594,7 @@ class URL:
               authority. Defaults to ``False``.
 
         """
-        parts = []
-        _add = parts.append
-        if self.username and with_userinfo:
-            _add(quote_userinfo_part(self.username))
-            if self.password:
-                _add(':')
-                _add(quote_userinfo_part(self.password))
-            _add('@')
-        if self.host:
-            if self.family == socket.AF_INET6:
-                _add('[')
-                _add(self.host)
-                _add(']')
-            elif full_quote:
-                _add(self.host.encode('idna').decode('ascii'))
-            else:
-                _add(self.host)
-            # TODO: 0 port?
-            if self.port and self.port != self.default_port:
-                _add(':')
-                _add(str(self.port))
-        return ''.join(parts)
+        pass
 
     def to_text(self, full_quote=False):
         """Render a string representing the current state of the URL
@@ -758,37 +612,7 @@ class URL:
         for display, whereas fully-quoted URLs are more conservative
         and generally necessary for sending over the network.
         """
-        scheme = self.scheme
-        path = '/'.join([quote_path_part(p, full_quote=full_quote)
-                          for p in self.path_parts])
-        authority = self.get_authority(full_quote=full_quote,
-                                       with_userinfo=True)
-        query_string = self.query_params.to_text(full_quote=full_quote)
-        fragment = quote_fragment_part(self.fragment, full_quote=full_quote)
-
-        parts = []
-        _add = parts.append
-        if scheme:
-            _add(scheme)
-            _add(':')
-        if authority:
-            _add('//')
-            _add(authority)
-        elif (scheme and path[:2] != '//' and self.uses_netloc):
-            _add('//')
-        if path:
-            if scheme and authority and path[:1] != '/':
-                _add('/')
-                # TODO: i think this is here because relative paths
-                # with absolute authorities = undefined
-            _add(path)
-        if query_string:
-            _add('?')
-            _add(query_string)
-        if fragment:
-            _add('#')
-            _add(fragment)
-        return ''.join(parts)
+        pass
 
     def __repr__(self):
         cn = self.__class__.__name__
@@ -953,22 +777,7 @@ def parse_qsl(qs, keep_blank_values=True, encoding=DEFAULT_ENCODING):
     """
     Converts a query string into a list of (key, value) pairs.
     """
-    pairs = [s2 for s1 in qs.split('&') for s2 in s1.split(';')]
-    ret = []
-    for pair in pairs:
-        if not pair:
-            continue
-        key, _, value = pair.partition('=')
-        if not value:
-            if keep_blank_values:
-                value = None
-            else:
-                continue
-        key = unquote(key.replace('+', ' '))
-        if value:
-            value = unquote(value.replace('+', ' '))
-        ret.append((key, value))
-    return ret
+    pass
 
 
 """
@@ -1123,13 +932,7 @@ class OrderedMultiDict(dict):
         Called ``addlist`` for consistency with :meth:`getlist`, but
         tuples and other sequences and iterables work.
         """
-        if not v:
-            return
-        self_insert = self._insert
-        values = super().setdefault(k, [])
-        for subv in v:
-            self_insert(k, subv)
-        values.extend(v)
+        pass
 
     def get(self, k, default=None):
         """Return the value for key *k* if present in the dictionary, else
@@ -1146,12 +949,7 @@ class OrderedMultiDict(dict):
         can be safely mutated. If *default* is not given, an empty
         :class:`list` is returned.
         """
-        try:
-            return super().__getitem__(k)[:]
-        except KeyError:
-            if default is _MISSING:
-                return []
-            return default
+        pass
 
     def clear(self):
         "Empty the dictionary."
@@ -1170,14 +968,14 @@ class OrderedMultiDict(dict):
 
     def copy(self):
         "Return a shallow copy of the dictionary."
-        return self.__class__(self.iteritems(multi=True))
+        pass
 
     @classmethod
     def fromkeys(cls, keys, default=None):
         """Create a dictionary from a list of keys, with all the values
         set to *default*, or ``None`` if *default* is not set.
         """
-        return cls([(k, default) for k in keys])
+        pass
 
     def update(self, E, **F):
         """Add items from a dictionary or iterable (and/or keyword arguments),
@@ -1215,18 +1013,7 @@ class OrderedMultiDict(dict):
         dictionary. Like :meth:`update`, but adds to existing keys
         instead of overwriting them.
         """
-        if E is self:
-            iterator = iter(E.items())
-        elif isinstance(E, OrderedMultiDict):
-            iterator = E.iteritems(multi=True)
-        elif hasattr(E, 'keys'):
-            iterator = ((k, E[k]) for k in E.keys())
-        else:
-            iterator = E
-
-        self_add = self.add
-        for k, v in iterator:
-            self_add(k, v)
+        pass
 
     def __setitem__(self, k, v):
         if super().__contains__(k):
@@ -1308,31 +1095,8 @@ class OrderedMultiDict(dict):
         from the OMD.  Raises :exc:`KeyError` if *k* is not present in
         the dictionary, or the dictionary is empty.
         """
-        if k is _MISSING:
-            if self:
-                k = self.root[PREV][KEY]
-            else:
-                if default is _MISSING:
-                    raise KeyError('empty %r' % type(self))
-                return default
-        try:
-            self._remove(k)
-        except KeyError:
-            if default is _MISSING:
-                raise KeyError(k)
-            return default
-        values = super().__getitem__(k)
-        v = values.pop()
-        if not values:
-            super().__delitem__(k)
-        return v
+        pass
 
-    def _remove(self, k):
-        values = self._map[k]
-        cell = values.pop()
-        cell[PREV][NEXT], cell[NEXT][PREV] = cell[NEXT], cell[PREV]
-        if not values:
-            del self._map[k]
 
     def _remove_all(self, k):
         values = self._map[k]
@@ -1396,9 +1160,7 @@ class OrderedMultiDict(dict):
         result as calling :class:`dict` on the OMD, except that all the
         value lists are copies that can be safely mutated.
         """
-        if multi:
-            return {k: self.getlist(k) for k in self}
-        return {k: self[k] for k in self}
+        pass
 
     def sorted(self, key=None, reverse=False):
         """Similar to the built-in :func:`sorted`, except this method returns
@@ -1422,8 +1184,7 @@ class OrderedMultiDict(dict):
         >>> omd.sorted(key=lambda i: i[1])  # i[0] is the key, i[1] is the val
         OrderedMultiDict([('o', 'd'), ('l', 'l'), ('e', 'o'), ('l', 'r'), ('h', 'w')])
         """
-        cls = self.__class__
-        return cls(sorted(self.iteritems(multi=True), key=key, reverse=reverse))
+        pass
 
     def sortedvalues(self, key=None, reverse=False):
         """Returns a copy of the :class:`OrderedMultiDict` with the same keys
@@ -1455,17 +1216,7 @@ class OrderedMultiDict(dict):
         As demonstrated above, contents and key order are
         retained. Only value order changes.
         """
-        try:
-            superself_iteritems = super().iteritems()
-        except AttributeError:
-            superself_iteritems = super().items()
-        # (not reverse) because they pop off in reverse order for reinsertion
-        sorted_val_map = {k: sorted(v, key=key, reverse=(not reverse))
-                               for k, v in superself_iteritems}
-        ret = self.__class__()
-        for k in self.iterkeys(multi=True):
-            ret.add(k, sorted_val_map[k].pop())
-        return ret
+        pass
 
     def inverted(self):
         """Returns a new :class:`OrderedMultiDict` with values and keys
@@ -1482,17 +1233,14 @@ class OrderedMultiDict(dict):
         >>> omd.inverted().inverted()
         OrderedMultiDict([(0, 2), (1, 2)])
         """
-        return self.__class__((v, k) for k, v in self.iteritems(multi=True))
+        pass
 
     def counts(self):
         """Returns a mapping from key to number of values inserted under that
         key. Like :py:class:`collections.Counter`, but returns a new
         :class:`OrderedMultiDict`.
         """
-        # Returns an OMD because Counter/OrderedDict may not be
-        # available, and neither Counter nor dict maintain order.
-        super_getitem = super().__getitem__
-        return self.__class__((k, len(super_getitem(k))) for k in self)
+        pass
 
     def keys(self, multi=False):
         """Returns a list containing the output of :meth:`iterkeys`.  See
@@ -1536,15 +1284,15 @@ class OrderedMultiDict(dict):
 
     def viewkeys(self):
         "OMD.viewkeys() -> a set-like object providing a view on OMD's keys"
-        return KeysView(self)
+        pass
 
     def viewvalues(self):
         "OMD.viewvalues() -> an object providing a view on OMD's values"
-        return ValuesView(self)
+        pass
 
     def viewitems(self):
         "OMD.viewitems() -> a set-like object providing a view on OMD's items"
-        return ItemsView(self)
+        pass
 
 
 
@@ -1582,8 +1330,7 @@ class QueryParamDict(OrderedMultiDict):
         """
         Parse *query_string* and return a new :class:`QueryParamDict`.
         """
-        pairs = parse_qsl(query_string, keep_blank_values=True)
-        return cls(pairs)
+        pass
 
     def to_text(self, full_quote=False):
         """
@@ -1593,14 +1340,6 @@ class QueryParamDict(OrderedMultiDict):
            full_quote (bool): Whether or not to percent-quote special
               characters or leave them decoded for readability.
         """
-        ret_list = []
-        for k, v in self.iteritems(multi=True):
-            key = quote_query_part(to_unicode(k), full_quote=full_quote)
-            if v is None:
-                ret_list.append(key)
-            else:
-                val = quote_query_part(to_unicode(v), full_quote=full_quote)
-                ret_list.append('='.join((key, val)))
-        return '&'.join(ret_list)
+        pass
 
 # end urlutils.py

@@ -103,7 +103,7 @@ def is_collection(obj):
     >>> is_collection('hello')
     False
     """
-    return is_iterable(obj) and not isinstance(obj, (str, bytes))
+    pass
 
 
 def split(src, sep=None, maxsplit=None):
@@ -299,18 +299,9 @@ def chunked(src, size, count=None, **kw):
 
     See :func:`chunked_iter` for more info.
     """
-    chunk_iter = chunked_iter(src, size, **kw)
-    if count is None:
-        return list(chunk_iter)
-    else:
-        return list(itertools.islice(chunk_iter, count))
+    pass
 
 
-def _validate_positive_int(value, name, strictly_positive=True):
-    value = int(value)
-    if value < 0 or (strictly_positive and value == 0):
-        raise ValueError('expected a positive integer ' + name)
-    return value
 
 
 def chunked_iter(src, size, **kw):
@@ -326,36 +317,7 @@ def chunked_iter(src, size, **kw):
 
     Note that ``fill=None`` in fact uses ``None`` as the fill value.
     """
-    # TODO: add count kwarg?
-    if not is_iterable(src):
-        raise TypeError('expected an iterable')
-    size = _validate_positive_int(size, 'chunk size')
-    do_fill = True
-    try:
-        fill_val = kw.pop('fill')
-    except KeyError:
-        do_fill = False
-        fill_val = None
-    if kw:
-        raise ValueError('got unexpected keyword arguments: %r' % kw.keys())
-    if not src:
-        return
-
-    def postprocess(chk): return chk
-    if isinstance(src, (str, bytes)):
-        def postprocess(chk, _sep=type(src)()): return _sep.join(chk)
-        if isinstance(src, bytes):
-            def postprocess(chk): return bytes(chk)
-    src_iter = iter(src)
-    while True:
-        cur_chunk = list(itertools.islice(src_iter, size))
-        if not cur_chunk:
-            break
-        lc = len(cur_chunk)
-        if lc < size and do_fill:
-            cur_chunk[lc:] = [fill_val] * (size - lc)
-        yield postprocess(cur_chunk)
-    return
+    pass
 
 
 def chunk_ranges(input_size, chunk_size, input_offset=0, overlap_size=0, align=False):
@@ -386,30 +348,7 @@ def chunk_ranges(input_size, chunk_size, input_offset=0, overlap_size=0, align=F
     >>> list(chunk_ranges(input_offset=3, input_size=15, chunk_size=5, overlap_size=1, align=True))
     [(3, 5), (4, 9), (8, 13), (12, 17), (16, 18)]
     """
-    input_size = _validate_positive_int(
-        input_size, 'input_size', strictly_positive=False)
-    chunk_size = _validate_positive_int(chunk_size, 'chunk_size')
-    input_offset = _validate_positive_int(
-        input_offset, 'input_offset', strictly_positive=False)
-    overlap_size = _validate_positive_int(
-        overlap_size, 'overlap_size', strictly_positive=False)
-
-    input_stop = input_offset + input_size
-
-    if align:
-        initial_chunk_len = chunk_size - \
-            input_offset % (chunk_size - overlap_size)
-        if initial_chunk_len != overlap_size:
-            yield (input_offset, min(input_offset + initial_chunk_len, input_stop))
-            if input_offset + initial_chunk_len >= input_stop:
-                return
-            input_offset = input_offset + initial_chunk_len - overlap_size
-
-    for i in range(input_offset, input_stop, chunk_size - overlap_size):
-        yield (i, min(i + chunk_size, input_stop))
-
-        if i + chunk_size >= input_stop:
-            return
+    pass
 
 
 def pairwise(src, end=_UNSET):
@@ -519,17 +458,7 @@ def xfrange(stop, start=None, step=1.0):
 
     See :func:`frange` for more details.
     """
-    if not step:
-        raise ValueError('step must be non-zero')
-    if start is None:
-        start, stop = 0.0, stop * 1.0
-    else:
-        # swap when all args are used
-        stop, start = start * 1.0, stop * 1.0
-    cur = start
-    while cur < stop:
-        yield cur
-        cur += step
+    pass
 
 
 def frange(stop, start=None, step=1.0):
@@ -546,21 +475,7 @@ def frange(stop, start=None, step=1.0):
     >>> frange(5, 0, step=-1.25)
     [5.0, 3.75, 2.5, 1.25]
     """
-    if not step:
-        raise ValueError('step must be non-zero')
-    if start is None:
-        start, stop = 0.0, stop * 1.0
-    else:
-        # swap when all args are used
-        stop, start = start * 1.0, stop * 1.0
-    count = int(math.ceil((stop - start) / step))
-    ret = [None] * count
-    if not ret:
-        return ret
-    ret[0] = start
-    for i in range(1, count):
-        ret[i] = ret[i - 1] + step
-    return ret
+    pass
 
 
 def backoff(start, stop, count=None, factor=2.0, jitter=False):
@@ -574,10 +489,7 @@ def backoff(start, stop, count=None, factor=2.0, jitter=False):
     >>> backoff(1, 10)
     [1.0, 2.0, 4.0, 8.0, 10.0]
     """
-    if count == 'repeat':
-        raise ValueError("'repeat' supported in backoff_iter, not backoff")
-    return list(backoff_iter(start, stop, count=count,
-                             factor=factor, jitter=jitter))
+    pass
 
 
 def backoff_iter(start, stop, count=None, factor=2.0, jitter=False):
@@ -635,43 +547,7 @@ def backoff_iter(start, stop, count=None, factor=2.0, jitter=False):
             Ethernet's time-tested backoff solution. Defaults to `False`.
 
     """
-    start = float(start)
-    stop = float(stop)
-    factor = float(factor)
-    if start < 0.0:
-        raise ValueError('expected start >= 0, not %r' % start)
-    if factor < 1.0:
-        raise ValueError('expected factor >= 1.0, not %r' % factor)
-    if stop == 0.0:
-        raise ValueError('expected stop >= 0')
-    if stop < start:
-        raise ValueError('expected stop >= start, not %r' % stop)
-    if count is None:
-        denom = start if start else 1
-        count = 1 + math.ceil(math.log(stop/denom, factor))
-        count = count if start else count + 1
-    if count != 'repeat' and count < 0:
-        raise ValueError('count must be positive or "repeat", not %r' % count)
-    if jitter:
-        jitter = float(jitter)
-        if not (-1.0 <= jitter <= 1.0):
-            raise ValueError('expected jitter -1 <= j <= 1, not: %r' % jitter)
-
-    cur, i = start, 0
-    while count == 'repeat' or i < count:
-        if not jitter:
-            cur_ret = cur
-        elif jitter:
-            cur_ret = cur - (cur * jitter * random.random())
-        yield cur_ret
-        i += 1
-        if cur == 0:
-            cur = 1
-        elif cur < stop:
-            cur *= factor
-        if cur > stop:
-            cur = stop
-    return
+    pass
 
 
 def bucketize(src, key=bool, value_transform=None, key_filter=None):
@@ -722,36 +598,7 @@ def bucketize(src, key=bool, value_transform=None, key_filter=None):
     use cases.
 
     """
-    if not is_iterable(src):
-        raise TypeError('expected an iterable')
-    elif isinstance(key, list):
-        if len(key) != len(src):
-            raise ValueError("key and src have to be the same length")
-        src = zip(key, src)
-
-    if isinstance(key, str):
-        def key_func(x): return getattr(x, key, x)
-    elif callable(key):
-        key_func = key
-    elif isinstance(key, list):
-        def key_func(x): return x[0]
-    else:
-        raise TypeError('expected key to be callable or a string or a list')
-
-    if value_transform is None:
-        def value_transform(x): return x
-    if not callable(value_transform):
-        raise TypeError('expected callable value transform function')
-    if isinstance(key, list):
-        f = value_transform
-        def value_transform(x): return f(x[1])
-
-    ret = {}
-    for val in src:
-        key_of_val = key_func(val)
-        if key_filter is None or key_filter(key_of_val):
-            ret.setdefault(key_of_val, []).append(value_transform(val))
-    return ret
+    pass
 
 
 def partition(src, key=bool, *keys):
@@ -821,7 +668,7 @@ def unique(src, key=None):
 
     See :func:`unique_iter` docs for more details.
     """
-    return list(unique_iter(src, key))
+    pass
 
 
 def unique_iter(src, key=None):
@@ -841,23 +688,7 @@ def unique_iter(src, key=None):
     >>> list(unique_iter(pleasantries, key=lambda x: len(x)))
     ['hi', 'hello', 'bye']
     """
-    if not is_iterable(src):
-        raise TypeError('expected an iterable, not %r' % type(src))
-    if key is None:
-        def key_func(x): return x
-    elif callable(key):
-        key_func = key
-    elif isinstance(key, str):
-        def key_func(x): return getattr(x, key, x)
-    else:
-        raise TypeError('"key" expected a string or callable, not %r' % key)
-    seen = set()
-    for i in src:
-        k = key_func(i)
-        if k not in seen:
-            seen.add(k)
-            yield i
-    return
+    pass
 
 
 def redundant(src, key=None, groups=False):
@@ -894,33 +725,7 @@ def redundant(src, key=None, groups=False):
        this function for the time being.
 
     """
-    if key is None:
-        pass
-    elif callable(key):
-        key_func = key
-    elif isinstance(key, (str, bytes)):
-        def key_func(x): return getattr(x, key, x)
-    else:
-        raise TypeError('"key" expected a string or callable, not %r' % key)
-    seen = {}  # key to first seen item
-    redundant_order = []
-    redundant_groups = {}
-    for i in src:
-        k = key_func(i) if key else i
-        if k not in seen:
-            seen[k] = i
-        else:
-            if k in redundant_groups:
-                if groups:
-                    redundant_groups[k].append(i)
-            else:
-                redundant_order.append(k)
-                redundant_groups[k] = [seen[k], i]
-    if not groups:
-        ret = [redundant_groups[k][1] for k in redundant_order]
-    else:
-        ret = [redundant_groups[k] for k in redundant_order]
-    return ret
+    pass
 
 
 def one(src, default=None, key=None):
@@ -954,8 +759,7 @@ def one(src, default=None, key=None):
     .. _XOR: https://en.wikipedia.org/wiki/Exclusive_or
 
     """
-    ones = list(itertools.islice(filter(key, src), 2))
-    return ones[0] if len(ones) == 1 else default
+    pass
 
 
 def first(iterable, default=None, key=None):
@@ -995,11 +799,7 @@ def flatten_iter(iterable):
     >>> list(flatten_iter(nested))
     [1, 2, 3, 4, 5]
     """
-    for item in iterable:
-        if isinstance(item, Iterable) and not isinstance(item, (str, bytes)):
-            yield from flatten_iter(item)
-        else:
-            yield item
+    pass
 
 
 def flatten(iterable):
@@ -1010,7 +810,7 @@ def flatten(iterable):
     >>> flatten(nested)
     [1, 2, 3, 4, 5]
     """
-    return list(flatten_iter(iterable))
+    pass
 
 
 def same(iterable, ref=_UNSET):
@@ -1034,15 +834,9 @@ def same(iterable, ref=_UNSET):
     False
 
     """
-    iterator = iter(iterable)
-    if ref is _UNSET:
-        ref = next(iterator, ref)
-    return all(val == ref for val in iterator)
+    pass
 
 
-def default_visit(path, key, value):
-    # print('visit(%r, %r, %r)' % (path, key, value))
-    return key, value
 
 
 # enable the extreme: monkeypatching iterutils with a different default_visit
@@ -1422,14 +1216,6 @@ def research(root, query=lambda p, k, v: True, reraise=False, enter=default_ente
     if not callable(query):
         raise TypeError('query expected callable, not: %r' % query)
 
-    def _enter(path, key, value):
-        try:
-            if query(path, key, value):
-                ret.append((path + (key,), value))
-        except Exception:
-            if reraise:
-                raise
-        return enter(path, key, value)
 
     remap(root, enter=_enter, cache=False)
     return ret
@@ -1472,14 +1258,6 @@ class GUIDerator:
         self.count = itertools.count()
         self.reseed()
 
-    def reseed(self):
-        import socket
-        self.pid = os.getpid()
-        self.salt = '-'.join([str(self.pid),
-                              socket.gethostname() or '<nohostname>',
-                              str(time.time()),
-                              os.urandom(6).hex()])
-        return
 
     def __iter__(self):
         return self
@@ -1521,11 +1299,6 @@ class SequentialGUIDerator(GUIDerator):
 
     """
 
-    def reseed(self):
-        super().reseed()
-        start_str = self._sha1(self.salt.encode('utf8')).hexdigest()
-        self.start = int(start_str[:self.size], 16)
-        self.start |= (1 << ((self.size * 4) - 2))
 
     def __next__(self):
         if os.getpid() != self.pid:
@@ -1571,21 +1344,7 @@ def soft_sorted(iterable, first=None, last=None, key=None, reverse=False):
 
     Returns a new list in sorted order.
     """
-    first = first or []
-    last = last or []
-    key = key or (lambda x: x)
-    seq = list(iterable)
-    other = [x for x in seq if not (
-        (first and key(x) in first) or (last and key(x) in last))]
-    other.sort(key=key, reverse=reverse)
-
-    if first:
-        first = sorted([x for x in seq if key(x) in first],
-                       key=lambda x: first.index(key(x)))
-    if last:
-        last = sorted([x for x in seq if key(x) in last],
-                      key=lambda x: last.index(key(x)))
-    return first + other + last
+    pass
 
 
 def untyped_sorted(iterable, key=None, reverse=False):
@@ -1606,27 +1365,7 @@ def untyped_sorted(iterable, key=None, reverse=False):
        explicitly unorderable objects.
 
     """
-    class _Wrapper:
-        slots = ('obj',)
-
-        def __init__(self, obj):
-            self.obj = obj
-
-        def __lt__(self, other):
-            obj = key(self.obj) if key is not None else self.obj
-            other = key(other.obj) if key is not None else other.obj
-            try:
-                ret = obj < other
-            except TypeError:
-                ret = ((type(obj).__name__, id(type(obj)), obj)
-                       < (type(other).__name__, id(type(other)), other))
-            return ret
-
-    if key is not None and not callable(key):
-        raise TypeError('expected function or callable object for key, not: %r'
-                        % key)
-
-    return sorted(iterable, key=_Wrapper, reverse=reverse)
+    pass
 
 
 """

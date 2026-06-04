@@ -98,33 +98,17 @@ class Callpoint:
 
     def to_dict(self):
         "Get a :class:`dict` copy of the Callpoint. Useful for serialization."
-        ret = {}
-        for slot in self.__slots__:
-            try:
-                val = getattr(self, slot)
-            except AttributeError:
-                pass
-            else:
-                ret[slot] = str(val) if isinstance(val, _DeferredLine) else val
-        return ret
+        pass
 
     @classmethod
     def from_current(cls, level=1):
         "Creates a Callpoint from the location of the calling function."
-        frame = sys._getframe(level)
-        return cls.from_frame(frame)
+        pass
 
     @classmethod
     def from_frame(cls, frame):
         "Create a Callpoint object from data extracted from the given frame."
-        func_name = frame.f_code.co_name
-        lineno = frame.f_lineno
-        module_name = frame.f_globals.get('__name__', '')
-        module_path = frame.f_code.co_filename
-        lasti = frame.f_lasti
-        line = _DeferredLine(module_path, lineno, frame.f_globals)
-        return cls(module_name, module_path, func_name,
-                   lineno, lasti, line=line)
+        pass
 
     @classmethod
     def from_tb(cls, tb):
@@ -157,12 +141,7 @@ class Callpoint:
         function name, and the actual code line of the error on up to
         two lines.
         """
-        ret = '  File "{}", line {}, in {}\n'.format(self.module_path,
-                                                 self.lineno,
-                                                 self.func_name)
-        if self.line:
-            ret += f'    {str(self.line).strip()}\n'
-        return ret
+        pass
 
 
 class _DeferredLine:
@@ -263,19 +242,7 @@ class TracebackInfo:
                 (defaults to :data:`sys.tracebacklimit`)
 
         """
-        ret = []
-        if frame is None:
-            frame = sys._getframe(level)
-        if limit is None:
-            limit = getattr(sys, 'tracebacklimit', 1000)
-        n = 0
-        while frame is not None and n < limit:
-            item = cls.callpoint_type.from_frame(frame)
-            ret.append(item)
-            frame = frame.f_back
-            n += 1
-        ret.reverse()
-        return cls(ret)
+        pass
 
     @classmethod
     def from_traceback(cls, tb=None, limit=None):
@@ -313,14 +280,13 @@ class TracebackInfo:
     @classmethod
     def from_dict(cls, d):
         "Complements :meth:`TracebackInfo.to_dict`."
-        # TODO: check this.
-        return cls(d['frames'])
+        pass
 
     def to_dict(self):
         """Returns a dict with a list of :class:`Callpoint` frames converted
         to dicts.
         """
-        return {'frames': [f.to_dict() for f in self.frames]}
+        pass
 
     def __len__(self):
         return len(self.frames)
@@ -347,9 +313,7 @@ class TracebackInfo:
         other words, mimics :func:`traceback.format_tb` and
         :func:`traceback.format_stack`.
         """
-        ret = 'Traceback (most recent call last):\n'
-        ret += ''.join([f.tb_frame_str() for f in self.frames])
-        return ret
+        pass
 
 
 class ExceptionInfo:
@@ -392,13 +356,7 @@ class ExceptionInfo:
         value, and traceback, as returned by :func:`sys.exc_info`. See
         also :meth:`from_current`.
         """
-        type_str = exc_type.__name__
-        type_mod = exc_type.__module__
-        if type_mod not in ("__main__", "__builtin__", "exceptions", "builtins"):
-            type_str = f'{type_mod}.{type_str}'
-        val_str = _some_str(exc_value)
-        tb_info = cls.tb_info_type.from_traceback(traceback)
-        return cls(type_str, val_str, tb_info)
+        pass
 
     @classmethod
     def from_current(cls):
@@ -406,15 +364,13 @@ class ExceptionInfo:
         being handled, by way of :func:`sys.exc_info`. Will raise an
         exception if no exception is currently being handled.
         """
-        return cls.from_exc_info(*sys.exc_info())
+        pass
 
     def to_dict(self):
         """Get a :class:`dict` representation of the ExceptionInfo, suitable
         for JSON serialization.
         """
-        return {'exc_type': self.exc_type,
-                'exc_msg': self.exc_msg,
-                'exc_tb': self.tb_info.to_dict()}
+        pass
 
     def __repr__(self):
         cn = self.__class__.__name__
@@ -432,12 +388,8 @@ class ExceptionInfo:
         built-in style observable when an exception is not caught. In
         other words, mimics :func:`traceback.format_exception`.
         """
-        # TODO: add SyntaxError formatting
-        tb_str = self.tb_info.get_formatted()
-        return ''.join([tb_str, f'{self.exc_type}: {self.exc_msg}'])
+        pass
 
-    def get_formatted_exception_only(self):
-        return f'{self.exc_type}: {self.exc_msg}'
 
 
 class ContextualCallpoint(Callpoint):
@@ -458,10 +410,7 @@ class ContextualCallpoint(Callpoint):
     @classmethod
     def from_frame(cls, frame):
         "Identical to :meth:`Callpoint.from_frame`"
-        ret = super().from_frame(frame)
-        ret._populate_local_reprs(frame.f_locals)
-        ret._populate_context_lines()
-        return ret
+        pass
 
     @classmethod
     def from_tb(cls, tb):
@@ -515,32 +464,7 @@ class ContextualCallpoint(Callpoint):
         The locals dictionary and line lists are copies and can be mutated
         freely.
         """
-        ret = super().to_dict()
-        ret['locals'] = dict(self.local_reprs)
-
-        # get the line numbers and textual lines
-        # without assuming DeferredLines
-        start_line = self.lineno - len(self.pre_lines)
-        pre_lines = [{'lineno': start_line + i, 'line': str(l)}
-                     for i, l in enumerate(self.pre_lines)]
-        # trim off leading empty lines
-        for i, item in enumerate(pre_lines):
-            if item['line']:
-                break
-        if i:
-            pre_lines = pre_lines[i:]
-        ret['pre_lines'] = pre_lines
-
-        # now post_lines
-        post_lines = [{'lineno': self.lineno + i, 'line': str(l)}
-                      for i, l in enumerate(self.post_lines)]
-        _last = 0
-        for i, item in enumerate(post_lines):
-            if item['line']:
-                _last = i
-        post_lines = post_lines[:_last + 1]
-        ret['post_lines'] = post_lines
-        return ret
+        pass
 
 
 class ContextualTracebackInfo(TracebackInfo):
@@ -691,16 +615,11 @@ class ParsedException:
         The file path of module containing the function that raised the
         exception, or None if not available.
         """
-        try:
-            return self.frames[-1]['filepath']
-        except IndexError:
-            return None
+        pass
 
     def to_dict(self):
         "Get a copy as a JSON-serializable :class:`dict`."
-        return {'exc_type': self.exc_type,
-                'exc_msg': self.exc_msg,
-                'frames': list(self.frames)}
+        pass
 
     def __repr__(self):
         cn = self.__class__.__name__
@@ -720,20 +639,7 @@ class ParsedException:
            ``~~~~~^^``), as were added in Python 3.13. See the built-in
            ``traceback`` module if these are necessary.
         """
-        lines = ['Traceback (most recent call last):']
-
-        for frame in self.frames:
-            lines.append('  File "{}", line {}, in {}'.format(frame['filepath'],
-                                                           frame['lineno'],
-                                                           frame['funcname']))
-            source_line = frame.get('source_line')
-            if source_line:
-                lines.append(f'    {source_line}')
-        if self.exc_msg:
-            lines.append(f'{self.exc_type}: {self.exc_msg}')
-        else:
-            lines.append(f'{self.exc_type}')
-        return '\n'.join(lines)
+        pass
 
     @classmethod
     def from_string(cls, tb_str):
@@ -750,71 +656,7 @@ class ParsedException:
         Args:
             tb_str (str): The traceback text (:class:`unicode` or UTF-8 bytes)
         """
-        if not isinstance(tb_str, str):
-            tb_str = tb_str.decode('utf-8')
-        tb_lines = tb_str.lstrip().splitlines()
-
-        # First off, handle some ignored exceptions. These can be the
-        # result of exceptions raised by __del__ during garbage
-        # collection
-        while tb_lines:
-            cl = tb_lines[-1]
-            if cl.startswith('Exception ') and cl.endswith('ignored'):
-                tb_lines.pop()
-            else:
-                break
-        if tb_lines and tb_lines[0].strip() == 'Traceback (most recent call last):':
-            start_line = 1
-            frame_re = _frame_re
-        elif len(tb_lines) > 1 and tb_lines[-2].lstrip().startswith('^'):
-            # This is to handle the slight formatting difference
-            # associated with SyntaxErrors, which also don't really
-            # have tracebacks
-            start_line = 0
-            frame_re = _se_frame_re
-        else:
-            raise ValueError('unrecognized traceback string format')
-
-        frames = []
-        line_no = start_line
-        while True:
-            frame_line = tb_lines[line_no].strip()
-            frame_match = frame_re.match(frame_line)
-            if frame_match:
-                frame_dict = frame_match.groupdict()
-                try:
-                    next_line = tb_lines[line_no + 1]
-                except IndexError:
-                    # We read what we could
-                    next_line = ''
-                next_line_stripped = next_line.strip()
-                if (
-                        frame_re.match(next_line_stripped) or
-                        # The exception message will not be indented
-                        # This check is to avoid overrunning on eval-like
-                        # tracebacks where the last frame doesn't have source
-                        # code in the traceback
-                        not next_line.startswith(' ')
-                ):
-                    frame_dict['source_line'] = ''
-                else:
-                    frame_dict['source_line'] = next_line_stripped
-                    line_no += 1
-                if _underline_re.match(tb_lines[line_no + 1]):
-                  # To deal with anchors
-                  line_no += 1
-            else:
-                break
-            line_no += 1
-            frames.append(frame_dict)
-
-        try:
-            exc_line = '\n'.join(tb_lines[line_no:])
-            exc_type, _, exc_msg = exc_line.partition(': ')
-        except Exception:
-            exc_type, exc_msg = '', ''
-
-        return cls(exc_type, exc_msg, frames)
+        pass
 
 
 ParsedTB = ParsedException  # legacy alias

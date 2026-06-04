@@ -229,37 +229,21 @@ class BaseFormatField:
 
     def set_fname(self, fname):
         "Set the field name."
-
-        path_list = re.split('[.[]', fname)  # TODO
-
-        self.base_name = path_list[0]
-        self.fname = fname
-        self.subpath = path_list[1:]
-        self.is_positional = not self.base_name or self.base_name.isdigit()
+        pass
 
     def set_fspec(self, fspec):
         "Set the field spec."
-        fspec = fspec or ''
-        subfields = []
-        for sublit, subfname, _, _ in Formatter().parse(fspec):
-            if subfname is not None:
-                subfields.append(subfname)
-        self.subfields = subfields
-        self.fspec = fspec
-        self.type_char = fspec[-1:]
-        self.type_func = _TYPE_MAP.get(self.type_char, str)
+        pass
 
     def set_conv(self, conv):
         """There are only two built-in converters: ``s`` and ``r``. They are
         somewhat rare and appearlike ``"{ref!r}"``."""
-        # TODO
-        self.conv = conv
-        self.conv_func = None  # TODO
+        pass
 
     @property
     def fstr(self):
         "The current state of the field in string format."
-        return construct_format_field_str(self.fname, self.fspec, self.conv)
+        pass
 
     def __repr__(self):
         cn = self.__class__.__name__
@@ -318,13 +302,7 @@ class DeferredValue:
         value may be returned depending on the *cache_value* option
         passed to the constructor.
         """
-        if self._value is not _UNSET and self.cache_value:
-            value = self._value
-        else:
-            value = self.func()
-            if self.cache_value:
-                self._value = value
-        return value
+        pass
 
     def __int__(self):
         return int(self.get_value())

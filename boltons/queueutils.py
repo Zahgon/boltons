@@ -160,14 +160,7 @@ class BasePriorityQueue:
         *default* on an empty queue, or raises :exc:`KeyError` if
         *default* is not set.
         """
-        try:
-            self._cull()
-            _, _, task = self._pq[0]
-        except IndexError:
-            if default is not _REMOVED:
-                return default
-            raise IndexError('peek on empty queue')
-        return task
+        pass
 
     def pop(self, default=_REMOVED):
         """Remove and return the next value in the queue. Returns *default* on

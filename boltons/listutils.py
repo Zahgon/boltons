@@ -100,10 +100,6 @@ class BarrelList(list):
         if iterable:
             self.extend(iterable)
 
-    @property
-    def _cur_size_limit(self):
-        len_self, size_factor = len(self), self._size_factor
-        return int(round(size_factor * math_log(len_self + 2, 2)))
 
     def _translate_index(self, index):
         if index < 0:
@@ -340,11 +336,4 @@ class SplayList(list):
     .. _splay tree: https://en.wikipedia.org/wiki/Splay_tree
     """
 
-    def shift(self, item_index, dest_index=0):
-        if item_index == dest_index:
-            return
-        item = self.pop(item_index)
-        self.insert(dest_index, item)
 
-    def swap(self, item_index, dest_index):
-        self[dest_index], self[item_index] = self[item_index], self[dest_index]

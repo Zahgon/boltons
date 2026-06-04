@@ -84,11 +84,7 @@ def dt_to_timestamp(dt):
     :class:`LocalTZ` object in this module, then pass the result of
     that to ``dt_to_timestamp``.
     """
-    if dt.tzinfo:
-        td = dt - EPOCH_AWARE
-    else:
-        td = dt.replace(tzinfo=timezone.utc) - EPOCH_AWARE
-    return timedelta.total_seconds(td)
+    pass
 
 
 _NONDIGIT_RE = re.compile(r'\D')
@@ -117,8 +113,7 @@ def isoparse(iso_str):
     .. _dateutil: https://pypi.python.org/pypi/python-dateutil
 
     """
-    dt_args = [int(p) for p in _NONDIGIT_RE.split(iso_str)]
-    return datetime(*dt_args)
+    pass
 
 
 _BOUNDS = [(0, timedelta(seconds=1), 'second'),
@@ -162,32 +157,12 @@ def parse_timedelta(text):
     >>> parse_td('-1.5 weeks 3m 20s') == timedelta(days=-11, seconds=43400)
     True
     """
-    td_kwargs = {}
-    for match in _PARSE_TD_RE.finditer(text):
-        value, unit = match.group('value'), match.group('unit')
-        try:
-            unit_key = _PARSE_TD_KW_MAP[unit]
-        except KeyError:
-            raise ValueError('invalid time unit %r, expected one of %r'
-                             % (unit, _PARSE_TD_KW_MAP.keys()))
-        try:
-            value = float(value)
-        except ValueError:
-            raise ValueError('invalid time value for unit %r: %r'
-                             % (unit, value))
-        td_kwargs[unit_key] = value
-    return timedelta(**td_kwargs)
+    pass
 
 
 parse_td = parse_timedelta  # legacy alias
 
 
-def _cardinalize_time_unit(unit, value):
-    # removes dependency on strutils; nice and simple because
-    # all time units cardinalize normally
-    if value == 1:
-        return unit
-    return unit + 's'
 
 
 def decimal_relative_time(d, other=None, ndigits=0, cardinalize=True):
@@ -222,18 +197,7 @@ def decimal_relative_time(d, other=None, ndigits=0, cardinalize=True):
     (-2.5, 'years')
 
     """
-    if other is None:
-        other = datetime.now(timezone.utc).replace(tzinfo=None)
-    diff = other - d
-    diff_seconds = timedelta.total_seconds(diff)
-    abs_diff = abs(diff)
-    b_idx = bisect.bisect(_BOUND_DELTAS, abs_diff) - 1
-    bbound, bunit, bname = _BOUNDS[b_idx]
-    f_diff = diff_seconds / timedelta.total_seconds(bunit)
-    rounded_diff = round(f_diff, ndigits)
-    if cardinalize:
-        return rounded_diff, _cardinalize_time_unit(bname, abs(rounded_diff))
-    return rounded_diff, bname
+    pass
 
 
 def relative_time(d, other=None, ndigits=0):
@@ -261,11 +225,7 @@ def relative_time(d, other=None, ndigits=0):
     '1 week from now'
 
     """
-    drt, unit = decimal_relative_time(d, other, ndigits, cardinalize=True)
-    phrase = 'ago'
-    if drt < 0:
-        phrase = 'from now'
-    return f'{abs(drt):g} {unit} {phrase}'
+    pass
 
 
 def strpdate(string, format):
@@ -291,8 +251,7 @@ def strpdate(string, format):
     >>> strpdate('20160101 00:00:00.001', '%Y%m%d %H:%M:%S.%f')
     datetime.date(2016, 1, 1)
     """
-    whence = datetime.strptime(string, format)
-    return whence.date()
+    pass
 
 
 def daterange(start, stop, step=1, inclusive=False):
@@ -404,18 +363,9 @@ class ConstantTZInfo(tzinfo):
         self.name = name
         self.offset = offset
 
-    @property
-    def utcoffset_hours(self):
-        return timedelta.total_seconds(self.offset) / (60 * 60)
 
-    def utcoffset(self, dt):
-        return self.offset
 
-    def tzname(self, dt):
-        return self.name
 
-    def dst(self, dt):
-        return ZERO
 
     def __repr__(self):
         cn = self.__class__.__name__
@@ -446,24 +396,9 @@ class LocalTZInfo(tzinfo):
     if time.daylight:
         _dst_offset = timedelta(seconds=-time.altzone)
 
-    def is_dst(self, dt):
-        dt_t = (dt.year, dt.month, dt.day, dt.hour, dt.minute,
-                dt.second, dt.weekday(), 0, -1)
-        local_t = time.localtime(time.mktime(dt_t))
-        return local_t.tm_isdst > 0
 
-    def utcoffset(self, dt):
-        if self.is_dst(dt):
-            return self._dst_offset
-        return self._std_offset
 
-    def dst(self, dt):
-        if self.is_dst(dt):
-            return self._dst_offset - self._std_offset
-        return ZERO
 
-    def tzname(self, dt):
-        return time.tzname[self.is_dst(dt)]
 
     def __repr__(self):
         return '%s()' % self.__class__.__name__
@@ -472,11 +407,6 @@ class LocalTZInfo(tzinfo):
 LocalTZ = LocalTZInfo()
 
 
-def _first_sunday_on_or_after(dt):
-    days_to_go = 6 - dt.weekday()
-    if days_to_go:
-        dt += timedelta(days_to_go)
-    return dt
 
 
 # US DST Rules
@@ -520,44 +450,8 @@ class USTimeZone(tzinfo):
     def __repr__(self):
         return self.reprname
 
-    def tzname(self, dt):
-        if self.dst(dt):
-            return self.dstname
-        else:
-            return self.stdname
 
-    def utcoffset(self, dt):
-        return self.stdoffset + self.dst(dt)
 
-    def dst(self, dt):
-        if dt is None or dt.tzinfo is None:
-            # An exception may be sensible here, in one or both cases.
-            # It depends on how you want to treat them.  The default
-            # fromutc() implementation (called by the default astimezone()
-            # implementation) passes a datetime with dt.tzinfo is self.
-            return ZERO
-        assert dt.tzinfo is self
-
-        # Find start and end times for US DST. For years before 1967, return
-        # ZERO for no DST.
-        if 2006 < dt.year:
-            dststart, dstend = DSTSTART_2007, DSTEND_2007
-        elif 1986 < dt.year < 2007:
-            dststart, dstend = DSTSTART_1987_2006, DSTEND_1987_2006
-        elif 1966 < dt.year < 1987:
-            dststart, dstend = DSTSTART_1967_1986, DSTEND_1967_1986
-        else:
-            return ZERO
-
-        start = _first_sunday_on_or_after(dststart.replace(year=dt.year))
-        end = _first_sunday_on_or_after(dstend.replace(year=dt.year))
-
-        # Can't compare naive to aware objects, so strip the timezone
-        # from dt first.
-        if start <= dt.replace(tzinfo=None) < end:
-            return HOUR
-        else:
-            return ZERO
 
 
 Eastern = USTimeZone(-5, "Eastern",  "EST", "EDT")

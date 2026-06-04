@@ -104,9 +104,7 @@ class SpooledIOBase(IOBase):
 
         NOTE: writelines() does NOT add line separators.
         """
-        self._checkClosed()
-        for line in lines:
-            self.write(line)
+        pass
 
     @abstractmethod
     def rollover(self):
@@ -128,44 +126,19 @@ class SpooledIOBase(IOBase):
     def len(self):
         """Returns the length of the data"""
 
-    def _get_softspace(self):
-        return self.buffer.softspace
 
-    def _set_softspace(self, val):
-        self.buffer.softspace = val
 
     softspace = property(_get_softspace, _set_softspace)
 
-    @property
-    def _file(self):
-        return self.buffer
 
     def close(self):
         return self.buffer.close()
 
-    def flush(self):
-        self._checkClosed()
-        return self.buffer.flush()
 
-    def isatty(self):
-        self._checkClosed()
-        return self.buffer.isatty()
 
-    @property
-    def closed(self):
-        return self.buffer.closed
 
-    @property
-    def pos(self):
-        return self.tell()
 
-    @property
-    def buf(self):
-        return self.getvalue()
 
-    def fileno(self):
-        self.rollover()
-        return self.buffer.fileno()
 
     def truncate(self, size=None):
         """
@@ -175,19 +148,7 @@ class SpooledIOBase(IOBase):
         real SpooledTemporaryFile) or a single argument that truncates the
         value to a certain index location.
         """
-        self._checkClosed()
-        if size is None:
-            return self.buffer.truncate()
-
-        if size < 0:
-            raise OSError(EINVAL, "Negative size not allowed")
-
-        # Emulate truncation to a particular location
-        pos = self.tell()
-        self.seek(size)
-        self.buffer.truncate()
-        if pos < size:
-            self.seek(pos)
+        pass
 
     def getvalue(self):
         """Return the entire files contents."""
@@ -198,14 +159,8 @@ class SpooledIOBase(IOBase):
         self.seek(pos)
         return val
 
-    def seekable(self):
-        return True
 
-    def readable(self):
-        return True
 
-    def writable(self):
-        return True
 
     def __next__(self):
         self._checkClosed()
@@ -314,15 +269,7 @@ class SpooledBytesIO(SpooledIOBase):
         self._checkClosed()
         return self.buffer.seek(pos, mode)
 
-    def readline(self, length=None):
-        self._checkClosed()
-        if length:
-            return self.buffer.readline(length)
-        else:
-            return self.buffer.readline()
 
-    def readlines(self, sizehint=0):
-        return self.buffer.readlines(sizehint)
 
     def rollover(self):
         """Roll the StringIO over to a TempFile"""
@@ -334,30 +281,12 @@ class SpooledBytesIO(SpooledIOBase):
             self.buffer.close()
             self._buffer = tmp
 
-    @property
-    def _rolled(self):
-        return not isinstance(self.buffer, BytesIO)
 
-    @property
-    def buffer(self):
-        try:
-            return self._buffer
-        except AttributeError:
-            self._buffer = BytesIO()
-        return self._buffer
 
     @property
     def len(self):
         """Determine the length of the file"""
-        pos = self.tell()
-        if self._rolled:
-            self.seek(0)
-            val = os.fstat(self.fileno()).st_size
-        else:
-            self.seek(0, os.SEEK_END)
-            val = self.tell()
-        self.seek(pos)
-        return val
+        pass
 
     def tell(self):
         self._checkClosed()
@@ -454,28 +383,9 @@ class SpooledStringIO(SpooledIOBase):
             )
         return self.tell()
 
-    def readline(self, length=None):
-        self._checkClosed()
-        ret = self.buffer.readline(length).decode('utf-8')
-        self._tell = self.tell() + len(ret)
-        return ret
 
-    def readlines(self, sizehint=0):
-        ret = [x.decode('utf-8') for x in self.buffer.readlines(sizehint)]
-        self._tell = self.tell() + sum(len(x) for x in ret)
-        return ret
 
-    @property
-    def buffer(self):
-        try:
-            return self._buffer
-        except AttributeError:
-            self._buffer = EncodedFile(BytesIO(), data_encoding='utf-8')
-        return self._buffer
 
-    @property
-    def _rolled(self):
-        return not isinstance(self.buffer.stream, BytesIO)
 
     def rollover(self):
         """Roll the buffer over to a TempFile"""
@@ -496,30 +406,9 @@ class SpooledStringIO(SpooledIOBase):
     @property
     def len(self):
         """Determine the number of codepoints in the file"""
-        pos = self.buffer.tell()
-        self.buffer.seek(0)
-        total = 0
-        while True:
-            ret = self.read(READ_CHUNK_SIZE)
-            if not ret:
-                break
-            total += len(ret)
-        self.buffer.seek(pos)
-        return total
+        pass
 
 
-def is_text_fileobj(fileobj):
-    if getattr(fileobj, 'encoding', False):
-        # codecs.open and io.TextIOBase
-        return True
-    if getattr(fileobj, 'getvalue', False):
-        # StringIO.StringIO / io.StringIO
-        try:
-            if isinstance(fileobj.getvalue(), str):
-                return True
-        except Exception:
-            pass
-    return False
 
 
 class MultiFileReader:

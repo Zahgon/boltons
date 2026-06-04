@@ -109,27 +109,7 @@ def get_module_callables(mod, ignore=None):
     callable. *mod* can be a string name of a module in
     :data:`sys.modules` or the module instance itself.
     """
-    if isinstance(mod, str):
-        mod = sys.modules[mod]
-    types, funcs = {}, {}
-    for attr_name in dir(mod):
-        if ignore and ignore(attr_name):
-            continue
-        try:
-            attr = getattr(mod, attr_name)
-        except Exception:
-            continue
-        try:
-            attr_mod_name = attr.__module__
-        except AttributeError:
-            continue
-        if attr_mod_name != mod.__name__:
-            continue
-        if isinstance(attr, type):
-            types[attr_name] = attr
-        elif callable(attr):
-            funcs[attr_name] = attr
-    return types, funcs
+    pass
 
 
 def mro_items(type_obj):
@@ -139,9 +119,7 @@ def mro_items(type_obj):
     >>> sorted(set([k for k, v in mro_items(int) if not k.startswith('__') and 'bytes' not in k and not callable(v)]))
     ['denominator', 'imag', 'numerator', 'real']
     """
-    # TODO: handle slots?
-    return itertools.chain.from_iterable(ct.__dict__.items()
-                                         for ct in type_obj.__mro__)
+    pass
 
 
 def dir_dict(obj, raise_exc=False):
@@ -149,15 +127,7 @@ def dir_dict(obj, raise_exc=False):
     object. Unlike ``obj.__dict__``, this function returns all
     attributes on the object, including ones on parent classes.
     """
-    # TODO: separate function for handling descriptors on types?
-    ret = {}
-    for k in dir(obj):
-        try:
-            ret[k] = getattr(obj, k)
-        except Exception:
-            if raise_exc:
-                raise
-    return ret
+    pass
 
 
 def copy_function(orig, copy_dict=True):
@@ -222,15 +192,7 @@ def partial_ordering(cls):
     >>> c > a
     False
     """
-    def __lt__(self, other): return self <= other and not self >= other
-    def __gt__(self, other): return self >= other and not self <= other
-    def __eq__(self, other): return self >= other and self <= other
-
-    if not hasattr(cls, '__lt__'): cls.__lt__ = __lt__
-    if not hasattr(cls, '__gt__'): cls.__gt__ = __gt__
-    if not hasattr(cls, '__eq__'): cls.__eq__ = __eq__
-
-    return cls
+    pass
 
 
 class InstancePartial(functools.partial):
@@ -249,10 +211,6 @@ class InstancePartial(functools.partial):
     has the same ability, but is slightly more efficient.
 
     """
-    @property
-    def _partialmethod(self):
-        # py3.13 switched from _partialmethod to __partialmethod__, this is kept for backwards compat <=py3.12
-        return self.__partialmethod__
     
     @property
     def __partialmethod__(self):
@@ -273,10 +231,6 @@ class CachedInstancePartial(functools.partial):
 
     See the :class:`InstancePartial` docstring for more details.
     """
-    @property
-    def _partialmethod(self):
-        # py3.13 switched from _partialmethod to __partialmethod__, this is kept for backwards compat <=py3.12
-        return self.__partialmethod__
     
     @property
     def __partialmethod__(self):
@@ -377,27 +331,7 @@ def format_exp_repr(obj, pos_names, req_names=None, opt_names=None, opt_key=None
           ``None``-check.
 
     """
-    cn = type(obj).__name__
-    req_names = req_names or []
-    opt_names = opt_names or []
-    uniq_names, all_names = set(), []
-    for name in req_names + opt_names:
-        if name in uniq_names:
-            continue
-        uniq_names.add(name)
-        all_names.append(name)
-
-    if opt_key is None:
-        opt_key = lambda v: v is None
-    assert callable(opt_key)
-
-    args = [getattr(obj, name, None) for name in pos_names]
-
-    kw_items = [(name, getattr(obj, name, None)) for name in all_names]
-    kw_items = [(name, val) for name, val in kw_items
-                if not (name in opt_names and opt_key(val))]
-
-    return format_invocation(cn, args, kw_items)
+    pass
 
 
 def format_nonexp_repr(obj, req_names=None, opt_names=None, opt_key=None):
@@ -428,27 +362,7 @@ def format_nonexp_repr(obj, req_names=None, opt_names=None, opt_key=None):
     >>> print(format_nonexp_repr(flag))
     <Flag id=...>
     """
-    cn = obj.__class__.__name__
-    req_names = req_names or []
-    opt_names = opt_names or []
-    uniq_names, all_names = set(), []
-    for name in req_names + opt_names:
-        if name in uniq_names:
-            continue
-        uniq_names.add(name)
-        all_names.append(name)
-
-    if opt_key is None:
-        opt_key = lambda v: v is None
-    assert callable(opt_key)
-
-    items = [(name, getattr(obj, name, None)) for name in all_names]
-    labels = [f'{name}={val!r}' for name, val in items
-              if not (name in opt_names and opt_key(val))]
-    if not labels:
-        labels = ['id=%s' % id(obj)]
-    ret = '<{} {}>'.format(cn, ' '.join(labels))
-    return ret
+    pass
 
 
 
@@ -900,12 +814,6 @@ class FunctionBuilder:
             ret.update(kwonlydefaults)
         return ret
 
-    def get_arg_names(self, only_required=False):
-        arg_names = tuple(self.args) + tuple(getattr(self, 'kwonlyargs', ()))
-        if only_required:
-            defaults_dict = self.get_defaults_dict()
-            arg_names = tuple([an for an in arg_names if an not in defaults_dict])
-        return arg_names
 
     def add_arg(self, arg_name, default=NO_DEFAULT, kwonly=False):
         """Add an argument with optional *default* (defaults to
@@ -1037,16 +945,6 @@ def once(func):
     lock = threading.Lock()
     result = _UNSET
 
-    @functools.wraps(func)
-    def wrapper():
-        nonlocal result
-        if result is not _UNSET:
-            return result
-        with lock:
-            if result is not _UNSET:
-                return result
-            result = func()
-            return result
 
     return wrapper
 

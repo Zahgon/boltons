@@ -59,20 +59,7 @@ def pdb_on_signal(signalnum=None):
             with pdb. Defaults to :mod:`signal.SIGINT`, see
             :mod:`signal` for more information.
     """
-    import pdb
-    import signal
-    if not signalnum:
-        signalnum = signal.SIGINT
-
-    old_handler = signal.getsignal(signalnum)
-
-    def pdb_int_handler(sig, frame):
-        signal.signal(signalnum, old_handler)
-        pdb.set_trace()
-        pdb_on_signal(signalnum)  # use 'u' to find your code and 'h' for help
-
-    signal.signal(signalnum, pdb_int_handler)
-    return
+    pass
 
 
 def pdb_on_exception(limit=100):
@@ -94,16 +81,7 @@ def pdb_on_exception(limit=100):
 
       sys.excepthook = sys.__excepthook__
     """
-    import pdb
-    import sys
-    import traceback
-
-    def pdb_excepthook(exc_type, exc_val, exc_tb):
-        traceback.print_tb(exc_tb, limit=limit)
-        pdb.post_mortem(exc_tb)
-
-    sys.excepthook = pdb_excepthook
-    return
+    pass
 
 _repr_obj = Repr()
 _repr_obj.maxstring = 50
@@ -112,30 +90,6 @@ brief_repr = _repr_obj.repr
 
 
 # events: call, return, get, set, del, raise
-def trace_print_hook(event, label, obj, attr_name,
-                     args=(), kwargs={}, result=_UNSET):
-    fargs = (event.ljust(6), time.time(), label.rjust(10),
-             obj.__class__.__name__, attr_name)
-    if event == 'get':
-        tmpl = '%s %s - %s - %s.%s -> %s'
-        fargs += (brief_repr(result),)
-    elif event == 'set':
-        tmpl = '%s %s - %s - %s.%s = %s'
-        fargs += (brief_repr(args[0]),)
-    elif event == 'del':
-        tmpl = '%s %s - %s - %s.%s'
-    else:  # call/return/raise
-        tmpl = '%s %s - %s - %s.%s(%s)'
-        fargs += (', '.join([brief_repr(a) for a in args]),)
-        if kwargs:
-            tmpl = '%s %s - %s - %s.%s(%s, %s)'
-            fargs += (', '.join([f'{k}={brief_repr(v)}'
-                                 for k, v in kwargs.items()]),)
-        if result is not _UNSET:
-            tmpl += ' -> %s'
-            fargs += (brief_repr(result),)
-    print(tmpl % fargs)
-    return
 
 
 def wrap_trace(obj, hook=trace_print_hook,
@@ -192,25 +146,6 @@ def wrap_trace(obj, hook=trace_print_hook,
     do_return = not events or 'return' in events
 
     def wrap_method(attr_name, func, _hook=hook, _label=label):
-        def wrapped(*a, **kw):
-            a = a[1:]
-            if do_call:
-                hook(event='call', label=_label, obj=obj,
-                     attr_name=attr_name, args=a, kwargs=kw)
-            if do_raise:
-                try:
-                    ret = func(*a, **kw)
-                except Exception:
-                    if not hook(event='raise', label=_label, obj=obj,
-                                attr_name=attr_name, args=a, kwargs=kw,
-                                result=sys.exc_info()):
-                        raise
-            else:
-                ret = func(*a, **kw)
-            if do_return:
-                hook(event='return', label=_label, obj=obj,
-                     attr_name=attr_name, args=a, kwargs=kw, result=ret)
-            return ret
 
         wrapped.__name__ = func.__name__
         wrapped.__doc__ = func.__doc__

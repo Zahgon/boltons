@@ -124,10 +124,7 @@ def issubclass(subclass, baseclass):
     >>> issubclass('hi', 'friend')
     False
     """
-    try:
-        return _issubclass(subclass, baseclass)
-    except TypeError:
-        return False
+    pass
 
 
 def get_all_subclasses(cls):
@@ -152,19 +149,7 @@ def get_all_subclasses(cls):
     ['C']
 
     """
-    try:
-        to_check = deque(cls.__subclasses__())
-    except (AttributeError, TypeError):
-        raise TypeError('expected type object, not %r' % cls)
-    seen, ret = set(), []
-    while to_check:
-        cur = to_check.popleft()
-        if cur in seen:
-            continue
-        ret.append(cur)
-        seen.add(cur)
-        to_check.extend(cur.__subclasses__())
-    return ret
+    pass
 
 
 class classproperty:

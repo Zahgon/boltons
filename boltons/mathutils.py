@@ -202,47 +202,15 @@ class Bits:
     def __hash__(self):
         return hash(self.val)
 
-    def as_list(self):
-        return [c == '1' for c in self.as_bin()]
 
-    def as_bin(self):
-        return f'{{0:0{self.len}b}}'.format(self.val)
 
-    def as_hex(self):
-        # make template to pad out to number of bytes necessary to represent bits
-        tmpl = f'%0{2 * (self.len // 8 + ((self.len % 8) != 0))}X'
-        ret = tmpl % self.val
-        return ret
 
-    def as_int(self):
-        return self.val
 
-    def as_bytes(self):
-        return binascii.unhexlify(self.as_hex())
 
-    @classmethod
-    def from_list(cls, list_):
-        return cls(list_)
 
-    @classmethod
-    def from_bin(cls, bin):
-        return cls(bin)
 
-    @classmethod
-    def from_hex(cls, hex):
-        if isinstance(hex, bytes):
-            hex = hex.decode('ascii')
-        if not hex.startswith('0x'):
-            hex = '0x' + hex
-        return cls(hex)
 
-    @classmethod
-    def from_int(cls, int_, len_=None):
-        return cls(int_, len_)
 
-    @classmethod
-    def from_bytes(cls, bytes_):
-        return cls.from_hex(binascii.hexlify(bytes_))
 
     def __repr__(self):
         cn = self.__class__.__name__

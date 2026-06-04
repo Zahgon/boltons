@@ -170,29 +170,23 @@ class BufferedSocket:
 
     def settimeout(self, timeout):
         "Set the default *timeout* for future operations, in seconds."
-        self.timeout = timeout
+        pass
 
-    def gettimeout(self):
-        return self.timeout
 
-    def setblocking(self, blocking):
-        self.timeout = None if blocking else 0.0
 
     def setmaxsize(self, maxsize):
         """Set the default maximum buffer size *maxsize* for future
         operations, in bytes. Does not truncate the current buffer.
         """
-        self.maxsize = maxsize
+        pass
 
     def getrecvbuffer(self):
         "Returns the receive buffer bytestring (rbuf)."
-        with self._recv_lock:
-            return self.rbuf
+        pass
 
     def getsendbuffer(self):
         "Returns a copy of the send buffer list."
-        with self._send_lock:
-            return b''.join(self.sbuf)
+        pass
 
     def recv(self, size, flags=0, timeout=_UNSET):
         """Returns **up to** *size* bytes, using the internal buffer before
@@ -214,25 +208,7 @@ class BufferedSocket:
         calls to recv will raise :exc:`socket.error`.
 
         """
-        with self._recv_lock:
-            if timeout is _UNSET:
-                timeout = self.timeout
-            if flags:
-                raise ValueError("non-zero flags not supported: %r" % flags)
-            if len(self.rbuf) >= size:
-                data, self.rbuf = self.rbuf[:size], self.rbuf[size:]
-                return data
-            if self.rbuf:
-                ret, self.rbuf = self.rbuf, b''
-                return ret
-            self.sock.settimeout(timeout)
-            try:
-                data = self.sock.recv(self._recvsize)
-            except socket.timeout:
-                raise Timeout(timeout)  # check the rbuf attr for more
-            if len(data) > size:
-                data, self.rbuf = data[:size], data[size:]
-        return data
+        pass
 
     def peek(self, size, timeout=_UNSET):
         """Returns *size* bytes from the socket and/or internal buffer. Bytes
@@ -250,36 +226,13 @@ class BufferedSocket:
         :exc:`Timeout` will be raised. If the connection is closed, a
         :exc:`ConnectionClosed` will be raised.
         """
-        with self._recv_lock:
-            if len(self.rbuf) >= size:
-                return self.rbuf[:size]
-            data = self.recv_size(size, timeout=timeout)
-            self.rbuf = data + self.rbuf
-        return data
+        pass
 
     def recv_close(self, timeout=_UNSET, maxsize=_UNSET):
         """Receive until the connection is closed, up to *maxsize* bytes. If
         more than *maxsize* bytes are received, raises :exc:`MessageTooLong`.
         """
-        # recv_close works by using recv_size to request maxsize data,
-        # and ignoring ConnectionClose, returning and clearing the
-        # internal buffer instead. It raises an exception if
-        # ConnectionClosed isn't raised.
-        with self._recv_lock:
-            if maxsize is _UNSET:
-                maxsize = self.maxsize
-            if maxsize is None:
-                maxsize = _RECV_LARGE_MAXSIZE
-            try:
-                recvd = self.recv_size(maxsize + 1, timeout)
-            except ConnectionClosed:
-                ret, self.rbuf = self.rbuf, b''
-            else:
-                # put extra received bytes (now in rbuf) after recvd
-                self.rbuf = recvd + self.rbuf
-                size_read = min(maxsize, len(self.rbuf))
-                raise MessageTooLong(size_read)  # check receive buffer
-        return ret
+        pass
 
     def recv_until(self, delimiter, timeout=_UNSET, maxsize=_UNSET,
                    with_delimiter=False):
@@ -311,57 +264,7 @@ class BufferedSocket:
             occurs, such as operating on a closed socket.
 
         """
-        with self._recv_lock:
-            if maxsize is _UNSET:
-                maxsize = self.maxsize
-            if maxsize is None:
-                maxsize = _RECV_LARGE_MAXSIZE
-            if timeout is _UNSET:
-                timeout = self.timeout
-            len_delimiter = len(delimiter)
-
-            sock = self.sock
-            recvd = bytearray(self.rbuf)
-            start = time.time()
-            find_offset_start = 0  # becomes a negative index below
-
-            if not timeout:  # covers None (no timeout) and 0 (nonblocking)
-                sock.settimeout(timeout)
-            try:
-                while 1:
-                    offset = recvd.find(delimiter, find_offset_start, maxsize)
-                    if offset != -1:  # str.find returns -1 when no match found
-                        if with_delimiter:  # include delimiter in return
-                            offset += len_delimiter
-                            rbuf_offset = offset
-                        else:
-                            rbuf_offset = offset + len_delimiter
-                        break
-                    elif len(recvd) > maxsize:
-                        raise MessageTooLong(maxsize, delimiter)  # see rbuf
-                    if timeout:
-                        cur_timeout = timeout - (time.time() - start)
-                        if cur_timeout <= 0.0:
-                            raise socket.timeout()
-                        sock.settimeout(cur_timeout)
-                    nxt = sock.recv(self._recvsize)
-                    if not nxt:
-                        args = (len(recvd), delimiter)
-                        msg = ('connection closed after reading %s bytes'
-                               ' without finding symbol: %r' % args)
-                        raise ConnectionClosed(msg)  # check the recv buffer
-                    recvd.extend(nxt)
-                    find_offset_start = -len(nxt) - len_delimiter + 1
-            except socket.timeout:
-                self.rbuf = bytes(recvd)
-                msg = ('read %s bytes without finding delimiter: %r'
-                       % (len(recvd), delimiter))
-                raise Timeout(timeout, msg)  # check the recv buffer
-            except Exception:
-                self.rbuf = bytes(recvd)
-                raise
-            val, self.rbuf = bytes(recvd[:offset]), bytes(recvd[rbuf_offset:])
-        return val
+        pass
 
     def recv_size(self, size, timeout=_UNSET):
         """Read off of the internal buffer, then off the socket, until
@@ -378,45 +281,7 @@ class BufferedSocket:
         :exc:`Timeout` will be raised. If the connection is closed, a
         :exc:`ConnectionClosed` will be raised.
         """
-        with self._recv_lock:
-            if timeout is _UNSET:
-                timeout = self.timeout
-            chunks = []
-            total_bytes = 0
-            try:
-                start = time.time()
-                self.sock.settimeout(timeout)
-                nxt = self.rbuf or self.sock.recv(self._recvsize)
-                while nxt:
-                    total_bytes += len(nxt)
-                    if total_bytes >= size:
-                        break
-                    chunks.append(nxt)
-                    if timeout:
-                        cur_timeout = timeout - (time.time() - start)
-                        if cur_timeout <= 0.0:
-                            raise socket.timeout()
-                        self.sock.settimeout(cur_timeout)
-                    nxt = self.sock.recv(self._recvsize)
-                else:
-                    msg = ('connection closed after reading %s of %s requested'
-                           ' bytes' % (total_bytes, size))
-                    raise ConnectionClosed(msg)  # check recv buffer
-            except socket.timeout:
-                self.rbuf = b''.join(chunks)
-                msg = f'read {total_bytes} of {size} bytes'
-                raise Timeout(timeout, msg)  # check recv buffer
-            except Exception:
-                # received data is still buffered in the case of errors
-                self.rbuf = b''.join(chunks)
-                raise
-            extra_bytes = total_bytes - size
-            if extra_bytes:
-                last, self.rbuf = nxt[:-extra_bytes], nxt[-extra_bytes:]
-            else:
-                last, self.rbuf = nxt, b''
-            chunks.append(last)
-        return b''.join(chunks)
+        pass
 
     def send(self, data, flags=0, timeout=_UNSET):
         """Send the contents of the internal send buffer, as well as *data*,
@@ -437,48 +302,21 @@ class BufferedSocket:
         :meth:`BufferedSocket.getsendbuffer` to see which data was
         unsent.
         """
-        with self._send_lock:
-            if timeout is _UNSET:
-                timeout = self.timeout
-            if flags:
-                raise ValueError("non-zero flags not supported")
-            sbuf = self.sbuf
-            sbuf.append(data)
-            if len(sbuf) > 1:
-                sbuf[:] = [b''.join([s for s in sbuf if s])]
-            self.sock.settimeout(timeout)
-            start, total_sent = time.time(), 0
-            try:
-                while sbuf[0]:
-                    sent = self.sock.send(sbuf[0])
-                    total_sent += sent
-                    sbuf[0] = sbuf[0][sent:]
-                    if timeout:
-                        cur_timeout = timeout - (time.time() - start)
-                        if cur_timeout <= 0.0:
-                            raise socket.timeout()
-                        self.sock.settimeout(cur_timeout)
-            except socket.timeout:
-                raise Timeout(timeout, '%s bytes unsent' % len(sbuf[0]))
-        return total_sent
+        pass
 
     def sendall(self, data, flags=0, timeout=_UNSET):
         """A passthrough to :meth:`~BufferedSocket.send`, retained for
         parallelism to the :class:`socket.socket` API.
         """
-        return self.send(data, flags, timeout)
+        pass
 
     def flush(self):
         "Send the contents of the internal send buffer."
-        with self._send_lock:
-            self.send(b'')
-        return
+        pass
 
     def buffer(self, data):
         "Buffer *data* bytes for the next send operation."
-        with self._send_lock:
-            self.sbuf.append(data)
-        return
+        pass
 
     # # #
     # # # Passing through some socket basics
@@ -488,36 +326,33 @@ class BufferedSocket:
         """Convenience function to return the wrapped socket's own address.
         See :meth:`socket.getsockname` for more details.
         """
-        return self.sock.getsockname()
+        pass
 
     def getpeername(self):
         """Convenience function to return the remote address to which the
         wrapped socket is connected.  See :meth:`socket.getpeername`
         for more details.
         """
-        return self.sock.getpeername()
+        pass
 
     def getsockopt(self, level, optname, buflen=None):
         """Convenience function passing through to the wrapped socket's
         :meth:`socket.getsockopt`.
         """
-        args = (level, optname)
-        if buflen is not None:
-            args += (buflen,)
-        return self.sock.getsockopt(*args)
+        pass
 
     def setsockopt(self, level, optname, value):
         """Convenience function passing through to the wrapped socket's
         :meth:`socket.setsockopt`.
         """
-        return self.sock.setsockopt(level, optname, value)
+        pass
 
     @property
     def type(self):
         """A passthrough to the wrapped socket's type. Valid usages should
         only ever see :data:`socket.SOCK_STREAM`.
         """
-        return self.sock.type
+        pass
 
     @property
     def family(self):
@@ -527,7 +362,7 @@ class BufferedSocket:
         :data:`socket.AF_INET6` for IPv6, and :data:`socket.AF_UNIX`
         for UDS.
         """
-        return self.sock.family
+        pass
 
     @property
     def proto(self):
@@ -538,7 +373,7 @@ class BufferedSocket:
         :attr:`~BufferedSocket.family`, so you can go back to never
         thinking about this.
         """
-        return self.sock.proto
+        pass
 
     # # #
     # # # Now for some more advanced interpretations of the builtin socket
@@ -554,7 +389,7 @@ class BufferedSocket:
         about data in BufferedSocket's internal buffer. Exercise
         discipline with calling ``recv*`` functions.
         """
-        return self.sock.fileno()
+        pass
 
     def close(self):
         """Closes the wrapped socket, and empties the internal buffers. The
@@ -583,10 +418,7 @@ class BufferedSocket:
 
         .. _an issue: https://github.com/mahmoud/boltons/issues
         """
-        with self._recv_lock:
-            with self._send_lock:
-                self.sock.shutdown(how)
-        return
+        pass
 
     # end BufferedSocket
 
@@ -656,52 +488,11 @@ class NetstringSocket:
         self.maxsize = maxsize
         self._msgsize_maxsize = len(str(maxsize)) + 1  # len(str()) == log10
 
-    def fileno(self):
-        return self.bsock.fileno()
 
-    def settimeout(self, timeout):
-        self.timeout = timeout
 
-    def setmaxsize(self, maxsize):
-        self.maxsize = maxsize
-        self._msgsize_maxsize = self._calc_msgsize_maxsize(maxsize)
 
-    def _calc_msgsize_maxsize(self, maxsize):
-        return len(str(maxsize)) + 1  # len(str()) == log10
 
-    def read_ns(self, timeout=_UNSET, maxsize=_UNSET):
-        if timeout is _UNSET:
-            timeout = self.timeout
 
-        if maxsize is _UNSET:
-            maxsize = self.maxsize
-            msgsize_maxsize = self._msgsize_maxsize
-        else:
-            msgsize_maxsize = self._calc_msgsize_maxsize(maxsize)
-
-        size_prefix = self.bsock.recv_until(b':',
-                                            timeout=timeout,
-                                            maxsize=msgsize_maxsize)
-        try:
-            size = int(size_prefix)
-        except ValueError:
-            raise NetstringInvalidSize('netstring message size must be valid'
-                                       ' integer, not %r' % size_prefix)
-
-        if size > maxsize:
-            raise NetstringMessageTooLong(size, maxsize)
-        payload = self.bsock.recv_size(size)
-        if self.bsock.recv(1) != b',':
-            raise NetstringProtocolError("expected trailing ',' after message")
-
-        return payload
-
-    def write_ns(self, payload):
-        size = len(payload)
-        if size > self.maxsize:
-            raise NetstringMessageTooLong(size, self.maxsize)
-        data = str(size).encode('ascii') + b':' + payload + b','
-        self.bsock.send(data)
 
 
 class NetstringProtocolError(Error):

@@ -108,27 +108,7 @@ def augpath(path, suffix='', prefix='', ext=None, base=None, dpath=None,
         >>> augpath('foo.tar.gz', suffix='_new', multidot=True)
         'foo_new.tar.gz'
     """
-    # Breakup path
-    orig_dpath, fname = split(path)
-    if multidot:
-        # The first dot defines the extension
-        parts = fname.split('.', 1)
-        orig_base = parts[0]
-        orig_ext = '' if len(parts) == 1 else '.' + parts[1]
-    else:
-        # The last dot defines the extension
-        orig_base, orig_ext = splitext(fname)
-    # Replace parts with specified augmentations
-    if dpath is None:
-        dpath = orig_dpath
-    if ext is None:
-        ext = orig_ext
-    if base is None:
-        base = orig_base
-    # Recombine into new path
-    new_fname = ''.join((prefix, base, suffix, ext))
-    newpath = join(dpath, new_fname)
-    return newpath
+    pass
 
 
 def shrinkuser(path, home='~'):
@@ -152,14 +132,7 @@ def shrinkuser(path, home='~'):
         >>> assert shrinkuser(path + '/1') == join('~', '1')
         >>> assert shrinkuser(path + '/1', '$HOME') == join('$HOME', '1')
     """
-    path = normpath(path)
-    userhome_dpath = expanduser('~')
-    if path.startswith(userhome_dpath):
-        if len(path) == len(userhome_dpath):
-            path = home
-        elif path[len(userhome_dpath)] == os.path.sep:
-            path = home + path[len(userhome_dpath):]
-    return path
+    pass
 
 
 def expandpath(path):
@@ -178,6 +151,4 @@ def expandpath(path):
         >>> assert expandpath('~/$SPAM') == expanduser('~/eggs')
         >>> assert expandpath('foo') == 'foo'
     """
-    path = expanduser(path)
-    path = expandvars(path)
-    return path
+    pass

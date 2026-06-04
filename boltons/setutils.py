@@ -118,9 +118,6 @@ class IndexedSet(MutableSet):
             self.update(other)
 
     # internal functions
-    @property
-    def _dead_index_count(self):
-        return len(self.item_list) - len(self.item_index_map)
 
     def _compact(self):
         if not self.dead_indices:
@@ -262,73 +259,39 @@ class IndexedSet(MutableSet):
 
     def isdisjoint(self, other):
         "isdisjoint(other) -> return True if no overlap with other"
-        iim = self.item_index_map
-        for k in other:
-            if k in iim:
-                return False
-        return True
+        pass
 
     def issubset(self, other):
         "issubset(other) -> return True if other contains this set"
-        if len(other) < len(self):
-            return False
-        for k in self.item_index_map:
-            if k not in other:
-                return False
-        return True
+        pass
 
     def issuperset(self, other):
         "issuperset(other) -> return True if set contains other"
-        if len(other) > len(self):
-            return False
-        iim = self.item_index_map
-        for k in other:
-            if k not in iim:
-                return False
-        return True
+        pass
 
     def union(self, *others):
         "union(*others) -> return a new set containing this set and others"
-        return self.from_iterable(chain(self, *others))
+        pass
 
     def iter_intersection(self, *others):
         "iter_intersection(*others) -> iterate over elements also in others"
-        for k in self:
-            for other in others:
-                if k not in other:
-                    break
-            else:
-                yield k
-        return
+        pass
 
     def intersection(self, *others):
         "intersection(*others) -> get a set with overlap of this and others"
-        if len(others) == 1:
-            other = others[0]
-            return self.from_iterable(k for k in self if k in other)
-        return self.from_iterable(self.iter_intersection(*others))
+        pass
 
     def iter_difference(self, *others):
         "iter_difference(*others) -> iterate over elements not in others"
-        for k in self:
-            for other in others:
-                if k in other:
-                    break
-            else:
-                yield k
-        return
+        pass
 
     def difference(self, *others):
         "difference(*others) -> get a new set with elements not in others"
-        if len(others) == 1:
-            other = others[0]
-            return self.from_iterable(k for k in self if k not in other)
-        return self.from_iterable(self.iter_difference(*others))
+        pass
 
     def symmetric_difference(self, *others):
         "symmetric_difference(*others) -> XOR set of this and others"
-        ret = self.union(*others)
-        return ret.difference(self.intersection(*others))
+        pass
 
     __or__  = __ror__  = union
     __and__ = __rand__ = intersection
@@ -353,25 +316,15 @@ class IndexedSet(MutableSet):
 
     def intersection_update(self, *others):
         "intersection_update(*others) -> discard self.difference(*others)"
-        for val in self.difference(*others):
-            self.discard(val)
+        pass
 
     def difference_update(self, *others):
         "difference_update(*others) -> discard self.intersection(*others)"
-        if self in others:
-            self.clear()
-        for val in self.intersection(*others):
-            self.discard(val)
+        pass
 
     def symmetric_difference_update(self, other):  # note singular 'other'
         "symmetric_difference_update(other) -> in-place XOR with other"
-        if self is other:
-            self.clear()
-        for val in other:
-            if val in self:
-                self.discard(val)
-            else:
-                self.add(val)
+        pass
 
     def __ior__(self, *others):
         self.update(*others)
@@ -557,24 +510,12 @@ def complement(wrapped):
 
 def _norm_args_typeerror(other):
     '''normalize args and raise type-error if there is a problem'''
-    if type(other) in (set, frozenset):
-        inc, exc = other, None
-    elif type(other) is _ComplementSet:
-        inc, exc = other._included, other._excluded
-    else:
-        raise TypeError('argument must be another set or complement(set)')
-    return inc, exc
+    pass
 
 
 def _norm_args_notimplemented(other):
     '''normalize args and return NotImplemented (for overloaded operators)'''
-    if type(other) in (set, frozenset):
-        inc, exc = other, None
-    elif type(other) is _ComplementSet:
-        inc, exc = other._included, other._excluded
-    else:
-        return NotImplemented, None
-    return inc, exc
+    pass
 
 
 class _ComplementSet:
@@ -634,11 +575,6 @@ class _ComplementSet:
             raise NotImplementedError  # self.missing.add(random.choice(gc.objects()))
         return self._included.pop()
 
-    def intersection(self, other):
-        try:
-            return self & other
-        except NotImplementedError:
-            raise TypeError('argument must be another set or complement(set)')
 
     def __and__(self, other):
         inc, exc = _norm_args_notimplemented(other)
@@ -674,11 +610,6 @@ class _ComplementSet:
                 self._included &= inc
         return self
 
-    def union(self, other):
-        try:
-            return self | other
-        except NotImplementedError:
-            raise TypeError('argument must be another set or complement(set)')
 
     def __or__(self, other):
         inc, exc = _norm_args_notimplemented(other)
@@ -750,11 +681,6 @@ class _ComplementSet:
             else:  # + +
                 self._included.discard(inc)
 
-    def symmetric_difference(self, other):
-        try:
-            return self ^ other
-        except NotImplementedError:
-            raise TypeError('argument must be another set or complement(set)')
 
     def __xor__(self, other):
         inc, exc = _norm_args_notimplemented(other)
@@ -775,42 +701,11 @@ class _ComplementSet:
 
     __rxor__ = __xor__
 
-    def symmetric_difference_update(self, other):
-        inc, exc = _norm_args_typeerror(other)
-        if self._included is None:
-            if exc is None:  # - +
-                self._excluded |= inc
-            else:  # - -
-                self._excluded.symmetric_difference_update(exc)
-                self._included, self._excluded = self._excluded, None
-        else:
-            if inc is None:  # + -
-                self._included |= exc
-                self._included, self._excluded = None, self._included
-            else:  # + +
-                self._included.symmetric_difference_update(inc)
 
-    def isdisjoint(self, other):
-        inc, exc = _norm_args_typeerror(other)
-        if inc is NotImplemented:
-            return NotImplemented
-        if self._included is None:
-            if exc is None:  # - +
-                return inc.issubset(self._excluded)
-            else:  # - -
-                return False
-        else:
-            if inc is None:  # + -
-                return self._included.issubset(exc)
-            else:  # + +
-                return self._included.isdisjoint(inc)
 
     def issubset(self, other):
         '''everything missing from other is also missing from self'''
-        try:
-            return self <= other
-        except NotImplementedError:
-            raise TypeError('argument must be another set or complement(set)')
+        pass
 
     def __le__(self, other):
         inc, exc = _norm_args_notimplemented(other)
@@ -848,10 +743,7 @@ class _ComplementSet:
 
     def issuperset(self, other):
         '''everything missing from self is also missing from super'''
-        try:
-            return self >= other
-        except NotImplementedError:
-            raise TypeError('argument must be another set or complement(set)')
+        pass
 
     def __ge__(self, other):
         inc, exc = _norm_args_notimplemented(other)
@@ -883,11 +775,6 @@ class _ComplementSet:
             else:  # + +
                 return self._included > inc
 
-    def difference(self, other):
-        try:
-            return self - other
-        except NotImplementedError:
-            raise TypeError('argument must be another set or complement(set)')
 
     def __sub__(self, other):
         inc, exc = _norm_args_notimplemented(other)
@@ -920,11 +807,6 @@ class _ComplementSet:
             else:  # + +
                 return _ComplementSet(included=inc.difference(self._included))
 
-    def difference_update(self, other):
-        try:
-            self -= other
-        except NotImplementedError:
-            raise TypeError('argument must be another set or complement(set)')
 
     def __isub__(self, other):
         inc, exc = _norm_args_notimplemented(other)

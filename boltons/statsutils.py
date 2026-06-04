@@ -217,12 +217,7 @@ class Stats:
         call this function to have the cached statistics recomputed.
 
         """
-        for attr_name in self._prop_attr_names:
-            attr_name = getattr(self.__class__, attr_name).internal_name
-            if not hasattr(self, attr_name):
-                continue
-            delattr(self, attr_name)
-        return
+        pass
 
     def _calc_count(self):
         """The number of items in this Stats object. Returns the same as
@@ -232,7 +227,7 @@ class Stats:
         >>> Stats(range(20)).count
         20
         """
-        return len(self.data)
+        pass
     count = _StatsProperty('count', _calc_count)
 
     def _calc_mean(self):
@@ -245,7 +240,7 @@ class Stats:
         >>> mean(list(range(19)) + [949])  # 949 is an arbitrary outlier
         56.0
         """
-        return sum(self.data, 0.0) / len(self.data)
+        pass
     mean = _StatsProperty('mean', _calc_mean)
 
     def _calc_max(self):
@@ -255,9 +250,7 @@ class Stats:
         >>> Stats([2, 1, 3]).max
         3
         """
-        if self._is_sorted:
-            return self.data[-1]
-        return max(self.data)
+        pass
     max = _StatsProperty('max', _calc_max)
 
     def _calc_min(self):
@@ -267,9 +260,7 @@ class Stats:
         >>> Stats([2, 1, 3]).min
         1
         """
-        if self._is_sorted:
-            return self.data[0]
-        return min(self.data)
+        pass
     min = _StatsProperty('min', _calc_min)
 
     def _calc_median(self):
@@ -285,7 +276,7 @@ class Stats:
         >>> median(list(range(96)) + [1066])  # 1066 is an arbitrary outlier
         48
         """
-        return self._get_quantile(self._get_sorted_data(), 0.5)
+        pass
     median = _StatsProperty('median', _calc_median)
 
     def _calc_iqr(self):
@@ -299,7 +290,7 @@ class Stats:
         >>> iqr(range(1001))
         500
         """
-        return self.get_quantile(0.75) - self.get_quantile(0.25)
+        pass
     iqr = _StatsProperty('iqr', _calc_iqr)
 
     def _calc_trimean(self):
@@ -315,9 +306,7 @@ class Stats:
         48.0
 
         """
-        sorted_data = self._get_sorted_data()
-        gq = lambda q: self._get_quantile(sorted_data, q)
-        return (gq(0.25) + (2 * gq(0.5)) + gq(0.75)) / 4.0
+        pass
     trimean = _StatsProperty('trimean', _calc_trimean)
 
     def _calc_variance(self):
@@ -328,8 +317,7 @@ class Stats:
         >>> variance(range(97))
         784.0
         """
-        global mean  # defined elsewhere in this file
-        return mean(self._get_pow_diffs(2))
+        pass
     variance = _StatsProperty('variance', _calc_variance)
 
     def _calc_std_dev(self):
@@ -339,7 +327,7 @@ class Stats:
         >>> std_dev(range(97))
         28.0
         """
-        return self.variance ** 0.5
+        pass
     std_dev = _StatsProperty('std_dev', _calc_std_dev)
 
     def _calc_median_abs_dev(self):
@@ -350,10 +338,7 @@ class Stats:
         >>> median_abs_dev(range(97))
         24.0
         """
-        global median  # defined elsewhere in this file
-        sorted_vals = sorted(self.data)
-        x = float(median(sorted_vals))
-        return median([abs(x - v) for v in sorted_vals])
+        pass
     median_abs_dev = _StatsProperty('median_abs_dev', _calc_median_abs_dev)
     mad = median_abs_dev  # convenience
 
@@ -366,11 +351,7 @@ class Stats:
         >>> print('%1.3f' % rel_std_dev(range(97)))
         0.583
         """
-        abs_mean = abs(self.mean)
-        if abs_mean:
-            return self.std_dev / abs_mean
-        else:
-            return self.default
+        pass
     rel_std_dev = _StatsProperty('rel_std_dev', _calc_rel_std_dev)
 
     def _calc_skewness(self):
@@ -389,12 +370,7 @@ class Stats:
         >>> round(left_skewed, 3), round(right_skewed, 3)
         (0.114, -0.114)
         """
-        data, s_dev = self.data, self.std_dev
-        if len(data) > 1 and s_dev > 0:
-            return (sum(self._get_pow_diffs(3)) /
-                    float((len(data) - 1) * (s_dev ** 3)))
-        else:
-            return self.default
+        pass
     skewness = _StatsProperty('skewness', _calc_skewness)
 
     def _calc_kurtosis(self):
@@ -413,42 +389,9 @@ class Stats:
         With a kurtosis of 1.99125, [0, 1, 2, 3, 4, 5, 6, 7, 8] is more
         centrally distributed than the normal curve.
         """
-        data, s_dev = self.data, self.std_dev
-        if len(data) > 1 and s_dev > 0:
-            return (sum(self._get_pow_diffs(4)) /
-                    float((len(data) - 1) * (s_dev ** 4)))
-        else:
-            return 0.0
+        pass
     kurtosis = _StatsProperty('kurtosis', _calc_kurtosis)
 
-    def _calc_pearson_type(self):
-        precision = self._pearson_precision
-        skewness = self.skewness
-        kurtosis = self.kurtosis
-        beta1 = skewness ** 2.0
-        beta2 = kurtosis * 1.0
-
-        # TODO: range checks?
-
-        c0 = (4 * beta2) - (3 * beta1)
-        c1 = skewness * (beta2 + 3)
-        c2 = (2 * beta2) - (3 * beta1) - 6
-
-        if round(c1, precision) == 0:
-            if round(beta2, precision) == 3:
-                return 0  # Normal
-            else:
-                if beta2 < 3:
-                    return 2  # Symmetric Beta
-                elif beta2 > 3:
-                    return 7
-        elif round(c2, precision) == 0:
-            return 3  # Gamma
-        else:
-            k = c1 ** 2 / (4 * c0 * c2)
-            if k < 0:
-                return 1  # Beta
-        raise RuntimeError('missed a spot')
     pearson_type = _StatsProperty('pearson_type', _calc_pearson_type)
 
     @staticmethod
@@ -481,15 +424,7 @@ class Stats:
         is 0, 0 inf or -inf will be returned to indicate whether the value is
         equal to, greater than or below the group's mean.
         """
-        mean = self.mean
-        if self.std_dev == 0:
-            if value == mean:
-                return 0
-            if value > mean:
-                return float('inf')
-            if value < mean:
-                return float('-inf')
-        return (float(value) - mean) / self.std_dev
+        pass
 
     def trim_relative(self, amount=0.15):
         """A utility function used to cut a proportion of values off each end
@@ -506,23 +441,13 @@ class Stats:
             make or return a copy.
 
         """
-        trim = float(amount)
-        if not 0.0 <= trim < 0.5:
-            raise ValueError('expected amount between 0.0 and 0.5, not %r'
-                             % trim)
-        size = len(self.data)
-        size_diff = int(size * trim)
-        if size_diff == 0.0:
-            return
-        self.data = self._get_sorted_data()[size_diff:-size_diff]
-        self.clear_cache()
+        pass
 
     def _get_pow_diffs(self, power):
         """
         A utility function used for calculating statistical moments.
         """
-        m = self.mean
-        return [(v - m) ** power for v in self.data]
+        pass
 
     def _get_bin_bounds(self, count=None, with_max=False):
         if not self.data:
@@ -693,34 +618,7 @@ class Stats:
         <https://www.paypal-engineering.com/2016/04/11/statistics-for-software/>`_.
 
         """
-        if format is None:
-            format = 'dict'
-        elif format not in ('dict', 'list', 'text'):
-            raise ValueError('invalid format for describe,'
-                             ' expected one of "dict"/"list"/"text", not %r'
-                             % format)
-        quantiles = quantiles or [0.25, 0.5, 0.75]
-        q_items = []
-        for q in quantiles:
-            q_val = self.get_quantile(q)
-            q_items.append((str(q), q_val))
-
-        items = [('count', self.count),
-                 ('mean', self.mean),
-                 ('std_dev', self.std_dev),
-                 ('mad', self.mad),
-                 ('min', self.min)]
-
-        items.extend(q_items)
-        items.append(('max', self.max))
-        if format == 'dict':
-            ret = dict(items)
-        elif format == 'list':
-            ret = items
-        elif format == 'text':
-            ret = '\n'.join(['{}{}'.format((label + ':').ljust(10), val)
-                             for label, val in items])
-        return ret
+        pass
 
 
 def describe(data, quantiles=None, format=None):
@@ -742,14 +640,9 @@ def describe(data, quantiles=None, format=None):
     See :meth:`Stats.format_histogram` for another very useful
     summarization that uses textual visualization.
     """
-    return Stats(data).describe(quantiles=quantiles, format=format)
+    pass
 
 
-def _get_conv_func(attr_name):
-    def stats_helper(data, default=0.0):
-        return getattr(Stats(data, default=default, use_copy=False),
-                       attr_name)
-    return stats_helper
 
 
 for attr_name, attr in list(Stats.__dict__.items()):

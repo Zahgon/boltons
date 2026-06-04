@@ -217,13 +217,7 @@ class OrderedMultiDict(dict):
         Called ``addlist`` for consistency with :meth:`getlist`, but
         tuples and other sequences and iterables work.
         """
-        if not v:
-            return
-        self_insert = self._insert
-        values = super().setdefault(k, [])
-        for subv in v:
-            self_insert(k, subv)
-        values.extend(v)
+        pass
 
     def get(self, k, default=None):
         """Return the value for key *k* if present in the dictionary, else
@@ -240,12 +234,7 @@ class OrderedMultiDict(dict):
         can be safely mutated. If *default* is not given, an empty
         :class:`list` is returned.
         """
-        try:
-            return super().__getitem__(k)[:]
-        except KeyError:
-            if default is _MISSING:
-                return []
-            return default
+        pass
 
     def clear(self):
         "Empty the dictionary."
@@ -264,14 +253,14 @@ class OrderedMultiDict(dict):
 
     def copy(self):
         "Return a shallow copy of the dictionary."
-        return self.__class__(self.iteritems(multi=True))
+        pass
 
     @classmethod
     def fromkeys(cls, keys, default=None):
         """Create a dictionary from a list of keys, with all the values
         set to *default*, or ``None`` if *default* is not set.
         """
-        return cls([(k, default) for k in keys])
+        pass
 
     def update(self, E, **F):
         """Add items from a dictionary or iterable (and/or keyword arguments),
@@ -309,18 +298,7 @@ class OrderedMultiDict(dict):
         dictionary. Like :meth:`update`, but adds to existing keys
         instead of overwriting them.
         """
-        if E is self:
-            iterator = iter(E.items())
-        elif isinstance(E, OrderedMultiDict):
-            iterator = E.iteritems(multi=True)
-        elif hasattr(E, 'keys'):
-            iterator = ((k, E[k]) for k in E.keys())
-        else:
-            iterator = E
-
-        self_add = self.add
-        for k, v in iterator:
-            self_add(k, v)
+        pass
 
     def __setitem__(self, k, v):
         if super().__contains__(k):
@@ -402,31 +380,8 @@ class OrderedMultiDict(dict):
         from the OMD.  Raises :exc:`KeyError` if *k* is not present in
         the dictionary, or the dictionary is empty.
         """
-        if k is _MISSING:
-            if self:
-                k = self.root[PREV][KEY]
-            else:
-                if default is _MISSING:
-                    raise KeyError('empty %r' % type(self))
-                return default
-        try:
-            self._remove(k)
-        except KeyError:
-            if default is _MISSING:
-                raise KeyError(k)
-            return default
-        values = super().__getitem__(k)
-        v = values.pop()
-        if not values:
-            super().__delitem__(k)
-        return v
+        pass
 
-    def _remove(self, k):
-        values = self._map[k]
-        cell = values.pop()
-        cell[PREV][NEXT], cell[NEXT][PREV] = cell[NEXT], cell[PREV]
-        if not values:
-            del self._map[k]
 
     def _remove_all(self, k):
         values = self._map[k]
@@ -490,9 +445,7 @@ class OrderedMultiDict(dict):
         result as calling :class:`dict` on the OMD, except that all the
         value lists are copies that can be safely mutated.
         """
-        if multi:
-            return {k: self.getlist(k) for k in self}
-        return {k: self[k] for k in self}
+        pass
 
     def sorted(self, key=None, reverse=False):
         """Similar to the built-in :func:`sorted`, except this method returns
@@ -516,8 +469,7 @@ class OrderedMultiDict(dict):
         >>> omd.sorted(key=lambda i: i[1])  # i[0] is the key, i[1] is the val
         OrderedMultiDict([('o', 'd'), ('l', 'l'), ('e', 'o'), ('l', 'r'), ('h', 'w')])
         """
-        cls = self.__class__
-        return cls(sorted(self.iteritems(multi=True), key=key, reverse=reverse))
+        pass
 
     def sortedvalues(self, key=None, reverse=False):
         """Returns a copy of the :class:`OrderedMultiDict` with the same keys
@@ -549,17 +501,7 @@ class OrderedMultiDict(dict):
         As demonstrated above, contents and key order are
         retained. Only value order changes.
         """
-        try:
-            superself_iteritems = super().iteritems()
-        except AttributeError:
-            superself_iteritems = super().items()
-        # (not reverse) because they pop off in reverse order for reinsertion
-        sorted_val_map = {k: sorted(v, key=key, reverse=(not reverse))
-                               for k, v in superself_iteritems}
-        ret = self.__class__()
-        for k in self.iterkeys(multi=True):
-            ret.add(k, sorted_val_map[k].pop())
-        return ret
+        pass
 
     def inverted(self):
         """Returns a new :class:`OrderedMultiDict` with values and keys
@@ -576,17 +518,14 @@ class OrderedMultiDict(dict):
         >>> omd.inverted().inverted()
         OrderedMultiDict([(0, 2), (1, 2)])
         """
-        return self.__class__((v, k) for k, v in self.iteritems(multi=True))
+        pass
 
     def counts(self):
         """Returns a mapping from key to number of values inserted under that
         key. Like :py:class:`collections.Counter`, but returns a new
         :class:`OrderedMultiDict`.
         """
-        # Returns an OMD because Counter/OrderedDict may not be
-        # available, and neither Counter nor dict maintain order.
-        super_getitem = super().__getitem__
-        return self.__class__((k, len(super_getitem(k))) for k in self)
+        pass
 
     def keys(self, multi=False):
         """Returns a list containing the output of :meth:`iterkeys`.  See
@@ -630,15 +569,15 @@ class OrderedMultiDict(dict):
 
     def viewkeys(self):
         "OMD.viewkeys() -> a set-like object providing a view on OMD's keys"
-        return KeysView(self)
+        pass
 
     def viewvalues(self):
         "OMD.viewvalues() -> an object providing a view on OMD's values"
-        return ValuesView(self)
+        pass
 
     def viewitems(self):
         "OMD.viewitems() -> a set-like object providing a view on OMD's items"
-        return ItemsView(self)
+        pass
 
 
 # A couple of convenient aliases
@@ -690,19 +629,6 @@ class FastIterOrderedMultiDict(OrderedMultiDict):
             last[NEXT] = root[PREV] = root[SPREV] = cell
             cells.append(cell)
 
-    def _remove(self, k):
-        cells = self._map[k]
-        cell = cells.pop()
-        if not cells:
-            del self._map[k]
-            cell[PREV][SNEXT] = cell[SNEXT]
-
-        if cell[PREV][SPREV][SNEXT] is cell:
-            cell[PREV][SPREV][SNEXT] = cell[NEXT]
-        elif cell[SNEXT] is cell[NEXT]:
-            cell[SPREV][SNEXT], cell[SNEXT][SPREV] = cell[SNEXT], cell[SPREV]
-
-        cell[PREV][NEXT], cell[NEXT][PREV] = cell[NEXT], cell[PREV]
 
     def _remove_all(self, k):
         cells = self._map.pop(k)
@@ -830,7 +756,7 @@ class OneToOne(dict):
         ...
         ValueError: expected unique values, got multiple keys for the following values: ...
         """
-        return cls(_OTO_UNIQUE_MARKER, *a, **kw)
+        pass
 
     def __setitem__(self, key, val):
         hash(val)  # ensure val is a valid key
@@ -849,8 +775,6 @@ class OneToOne(dict):
         dict.clear(self)
         dict.clear(self.inv)
 
-    def copy(self):
-        return self.__class__(self)
 
     def pop(self, key, default=_MISSING):
         if key in self:
@@ -860,10 +784,6 @@ class OneToOne(dict):
             return default
         raise KeyError()
 
-    def popitem(self):
-        key, val = dict.popitem(self)
-        dict.__delitem__(self.inv, val)
-        return key, val
 
     def setdefault(self, key, default=None):
         if key not in self:
@@ -1073,14 +993,8 @@ class FrozenDict(dict):
         keyword arguments), overwriting values under an existing
         key. See :meth:`dict.update` for more details.
         """
-        data = dict(self)
-        data.update(*a, **kw)
-        return type(self)(data)
+        pass
 
-    @classmethod
-    def fromkeys(cls, keys, value=None):
-        # one of the lesser known and used/useful dict methods
-        return cls(dict.fromkeys(keys, value))
 
     def __repr__(self):
         cn = self.__class__.__name__

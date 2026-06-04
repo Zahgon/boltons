@@ -171,37 +171,15 @@ class JSONLIterator:
     @property
     def cur_byte_pos(self):
         "A property representing where in the file the iterator is reading."
-        return self._file_obj.tell()
+        pass
 
     def _align_to_newline(self):
         "Aligns the file object's position to the next newline."
-        fo, bsize = self._file_obj, self._blocksize
-        cur, total_read = '', 0
-        cur_pos = fo.tell()
-        while '\n' not in cur:
-            cur = fo.read(bsize)
-            total_read += bsize
-        try:
-            newline_offset = cur.index('\n') + total_read - bsize
-        except ValueError:
-            raise  # TODO: seek to end?
-        fo.seek(cur_pos + newline_offset)
+        pass
 
     def _init_rel_seek(self):
         "Sets the file object's position to the relative location set above."
-        rs, fo = self._rel_seek, self._file_obj
-        if rs == 0.0:
-            fo.seek(0, os.SEEK_SET)
-        else:
-            fo.seek(0, os.SEEK_END)
-            size = fo.tell()
-            if rs == 1.0:
-                self._cur_pos = size
-            else:
-                target = int(size * rs)
-                fo.seek(target, os.SEEK_SET)
-                self._align_to_newline()
-                self._cur_pos = fo.tell()
+        pass
 
     def __iter__(self):
         return self
